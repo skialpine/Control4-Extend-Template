@@ -1,5 +1,5 @@
 {
-  "required": ["foundation", "project", "catalog", "performance", "source", "setup", "endpoint", "retry", "publisher", "subscription", "exports"],
+  "required": ["foundation", "credentials", "project", "catalog", "performance", "source", "setup", "endpoint", "retry", "publisher", "subscription", "exports"],
   "buttons": ["buttons", "button_events", "paddles", "lighting"],
   "indicators": ["indicators"],
   "binary": ["binary", "relay", "experience"]

@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Share certificate storage and working file restoration across integrations.
+## v0.0.2 (2026-12-18)
+
+- Restore saved certificates and keys after driver updates ([#3](https://github.com/skialpine/Control4-Extend-Template/pull/3)).
 
 ## v0.0.1 (2026-12-18)
 

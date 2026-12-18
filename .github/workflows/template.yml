@@ -1,0 +1,32 @@
+name: template
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: finitelabs/control4-driver-template
+          fetch-depth: 0
+          path: .cache/base
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Install LuaJIT
+        run: sudo apt-get update && sudo apt-get install -y luajit
+      - name: Check renders, examples, upgrades and rollback
+        run: make check BASE=.cache/base

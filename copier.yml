@@ -1,0 +1,36 @@
+_min_copier_version: "9.0.0"
+_subdirectory: template
+_answers_file: .copier-answers-extend.yml
+
+buttons:
+  type: bool
+  default: false
+  help: Include physical button gesture handling?
+
+indicators:
+  type: bool
+  default: false
+  help: Include independent paddle LED settings?
+
+_exclude:
+  - "{% if not buttons %}src/extend/button_events.lua{% endif %}"
+  - "{% if not buttons %}test/extend/test_button_events.lua{% endif %}"
+  - "{% if not buttons %}src/extend/buttons.lua{% endif %}"
+  - "{% if not buttons %}test/extend/test_buttons.lua{% endif %}"
+  - "{% if not indicators %}src/extend/indicators.lua{% endif %}"
+  - "{% if not indicators %}test/extend/test_indicators.lua{% endif %}"
+  - "{% if not buttons %}src/extend/paddles.lua{% endif %}"
+  - "{% if not buttons %}test/extend/test_paddles.lua{% endif %}"
+  - "{% if not buttons %}src/extend/lighting.lua{% endif %}"
+  - "{% if not buttons %}test/extend/test_lighting.lua{% endif %}"
+  - "{% if not binary %}src/extend/experience.lua{% endif %}"
+  - "{% if not binary %}test/extend/test_experience.lua{% endif %}"
+  - "{% if not binary %}src/extend/relay.lua{% endif %}"
+  - "{% if not binary %}test/extend/test_relay.lua{% endif %}"
+  - "{% if not binary %}src/extend/binary.lua{% endif %}"
+  - "{% if not binary %}test/extend/test_binary.lua{% endif %}"
+
+binary:
+  type: bool
+  default: false
+  help: Include native relay and contact feedback?

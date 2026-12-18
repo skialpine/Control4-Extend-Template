@@ -1,0 +1,18 @@
+Control4-Extend-Template
+SkiAlpine Labs
+
+This extension is distributed under the GNU Affero General Public License
+version 3. See LICENSE.
+
+Shared driver behavior and tests were adapted from Control4-HA, including
+the selected companion addition flow, for use across multiple integrations.
+https://github.com/skialpine/Control4-HA
+
+Control4-HA builds on work by BP (bphillips09).
+https://github.com/bphillips09
+
+This extension uses the public interfaces of the Finite Labs Control4 Driver
+Template, distributed separately under AGPL-3.0.
+https://github.com/finitelabs/control4-driver-template
+
+This project is independent of Finite Labs, Control4 and Home Assistant.

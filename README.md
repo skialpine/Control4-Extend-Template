@@ -156,6 +156,31 @@ modules and the additions for each option. Each module owns its source and
 matching Lua test. The checks compare all generated paths and file contents
 and verify that existing base files remain unchanged.
 
+### Certificate storage
+
+This module was added after v0.0.1. Configure `extend.credentials` with a
+table of fields defined by the integration. Give each field its existing
+encrypted storage key and a separate working filename. Set
+`private = true` only for private keys. Omitted field arguments select `ca`.
+
+```lua
+local trust = require("extend.credentials")({
+  ca = { key = "Example.Authority", file = "example-ca.pem" },
+  cert = { key = "Example.Certificate", file = "example-cert.pem" },
+  key = { key = "Example.PrivateKey", file = "example-key.pem", private = true },
+})
+```
+
+Use `normalize` for pasted text and `readFile` for a path. These check PEM
+structure only. The consumer must verify the chain, key match, validity and
+peer before switching configurations. Save approved material with `save`.
+An empty value clears the saved field. If removal of its working copy cannot
+be confirmed, `save` returns `false, "cleanup"`. Report that failure and retry
+clearing the field before continuing. Use `stored` to read a field and `path`
+to restore it after updates. Treat an unwritable file as an error. Never log material
+or silently fall back to an unverified connection. `managed` identifies
+generated paths and `missingDriverFile` checks for lost local files.
+
 ### Shared lighting checks
 
 Run the complete adapter comparison from this checkout with the paths to

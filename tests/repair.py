@@ -25,6 +25,8 @@ function replace(p) {
 """
 connector = """
 Kit.call = async (cmd,p) => {
+  if((cmd==="EXTEND_SETUP" && p.action==="prepare") || (cmd==="EXTEND_PROJECT" && p.action==="add"))
+    writes.push({cmd, ...p});
   if(cmd==="EXTEND_SETUP") return {request:p.request,host:42};
   if(cmd==="EXTEND_PROJECT" && p.action==="repair") return replace(p);
   return {request:p.request,revision:inventory.revision,missing,rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}],lights:[
@@ -40,18 +42,23 @@ coordinator = """
 missing[0].capability = "load";
 Kit.connectDriver = opts => {
   Kit.sendCommand = (cmd,p) => {
+    if(cmd==="HA_ADD_APPLY") writes.push({cmd, ...p});
     if(cmd==="HA_ADD_GET") opts.handlers.HA_ADD_STATE({request:p.request,can_browse:true,
-      rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}],setups:[{id:"lighting",name:"Lighting"}]});
+      rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}],setups:[
+        {id:"lighting",name:"Lights and switches"},{id:"light",name:"Lights"},{id:"switch",name:"Switches"}]});
     if(cmd==="HA_REPAIR") opts.handlers.HA_REPAIR_RESULT(replace(p));
-    if(cmd==="HA_ADD_BROWSE") opts.handlers.HA_ADD_PAGE({request:p.request,cursor:1,
-      total:6,revision:inventory.revision,missing,choices:[
-      {id:"a",name:"Pendant",area:"Study",capability:"load",family:"light",families:["light"]},
-      {id:"b",name:"Reading lamp",area:"Library",capability:"load",existing:!missing.length,family:"light",families:["light"]},
-      {id:"c",name:inventory.outlet,area:"Study",capability:"load",family:"switch",families:["switch"]},
-      {id:"d",name:inventory.ceiling,area:"Study",capability:"load",family:"light",families:["light"],existing:true},
-      {id:"e",name:"Wall",area:"Study",capability:"buttons",family:"light",families:["light"]},
-      {id:"f",name:"Offline",area:"Study",capability:"load",family:"light",families:["light"],unavailable:true}
-    ]});
+    if(cmd==="HA_ADD_BROWSE") {
+      const choices = [
+        {id:"a",name:"Pendant",area:"Study",capability:"load",family:"light",families:["light"]},
+        {id:"b",name:"Reading lamp",area:"Library",capability:"load",existing:!missing.length,family:"light",families:["light"]},
+        {id:"c",name:inventory.outlet,area:"Study",capability:"load",family:"switch",families:["switch"]},
+        {id:"d",name:inventory.ceiling,area:"Study",capability:"load",family:"light",families:["light"],existing:true},
+        {id:"e",name:"Wall",area:"Study",capability:"buttons",family:"light",families:["light"]},
+        {id:"f",name:"Offline",area:"Study",capability:"load",family:"light",families:["light"],unavailable:true}
+      ].filter(row => p.setup==="lighting" || row.family===p.setup);
+      opts.handlers.HA_ADD_PAGE({request:p.request,cursor:1,total:choices.length,
+        revision:inventory.revision,missing,choices});
+    }
   };
   SwitchUpgradePage.connect=()=>{};
   opts.onConnect();
@@ -118,9 +125,15 @@ def check(browser, package, adapter, family, width):
 
     # Refresh with an unrelated change, then change just one selected device.
     page.check("#pick-c")
+    if family == "light":
+        page.select_option("#setup-kind", "light")
+        assert page.locator("#pick-c").count() == 0
     page.evaluate('inventory = {...inventory, revision:"next", ceiling:"New ceiling"}')
     page.click("#browse")
     assert page.is_enabled("#review")
+    if family == "light":
+        snap("filtered")
+        page.select_option("#setup-kind", "lighting")
     assert page.is_checked("#pick-a") and page.is_checked("#pick-c")
     page.evaluate('inventory = {...inventory, revision:"last", outlet:"New outlet"}')
     page.click("#browse")

@@ -1,0 +1,6 @@
+{
+  "minimal": [],
+  "buttons": ["buttons"],
+  "ha": ["buttons", "binary"],
+  "c4": ["buttons", "indicators", "binary"]
+}

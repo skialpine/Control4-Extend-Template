@@ -1,0 +1,6 @@
+.cache/
+AGENTS.local.md
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

@@ -12,12 +12,12 @@ Select `ui` in the Finite Labs base template's `vendor_modules`. If you enable
 buttons, also select `light`, even for gestures alone. If a module is missing,
 update the base with Copier first. Keep the other modules your project uses.
 
-From a project already rendered with the base template, run the following
-with a reviewed local checkout of this extension. Use a clean working tree
-so you can review the generated files before committing.
+Version 0.0.1 was tested with Copier 9.19.1 and the
+[Finite Labs base at bed9260](https://github.com/finitelabs/control4-driver-template/tree/bed92602b7a1400f6073f89398bf2f9d817e8ed7).
+Start in a clean project already rendered with that base.
 
 ```sh
-uvx copier copy --vcs-ref HEAD ../Control4-Extend-Template .
+uvx copier copy --vcs-ref v0.0.1 https://github.com/skialpine/Control4-Extend-Template.git .
 ```
 
 Select buttons for paddle events and lighting, indicators for LED settings,
@@ -26,9 +26,12 @@ and binary for switches, relays and contacts. Keep the generated
 `test/extend.test.mjs` and `resources/extend/` in your project.
 Run `node --test test/extend.test.mjs` after applying either template to
 check the installed modules and run the generated tests.
-Update this extension separately from the base with
-`uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref HEAD`.
-These commands use the development revision until the first release is tagged.
+To update an existing installation to this version, use its own answers
+file. Review the diff before committing.
+
+```sh
+uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.1
+```
 
 ## Test the template
 

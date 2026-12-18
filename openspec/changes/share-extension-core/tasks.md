@@ -23,6 +23,6 @@
 - [x] 3.1 Complete reusable mapping repair and verify explicit confirmation preserves identity and pending edits in both consumers.
 - [x] 3.2 Separate bounded timing collection from consumer operation names. Verify disabled diagnostics leave ordering and network traffic unchanged.
 - [x] 3.3 Verify clean builds of both consumer fixtures, document supported pins and prepare a separate HA adoption change with existing Programming and regression checks.
-- [ ] 3.4 Verify supported version pairs and audit the release diff, provenance and privacy before tagging. Keep source-specific code in its consumer.
+- [x] 3.4 Verify supported version pairs and audit the release diff, provenance and privacy before tagging. Keep source-specific code in its consumer.
 - [x] 3.5 Verify the shared catalog rejects incomplete revisions and confirms unchanged revisions without retransmitting rows.
 - [x] 3.6 Exercise shared picker filtering, room suggestions, edit retention, review and partial retry with rendered fixtures. Verify browsing creates no devices.

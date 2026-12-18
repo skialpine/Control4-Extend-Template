@@ -103,7 +103,9 @@ for _, dims in ipairs({ false, true }) do
     clock.run(1700)
     proxy:send("SET_BRIGHTNESS_STOP")
     assert(requests[#requests].stop)
+    local sentBeforeRead = #requests
     clock.run(3500)
+    assert(#requests == sentBeforeRead)
     assert(reads == 2 and proxy.level == 61 and #clock.errors == 0)
   else
     Contracts.switch(proxy, state, function()

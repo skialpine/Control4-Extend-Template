@@ -37,16 +37,27 @@ function createDevicePicker(options) {
     return draft.find(function (item) { return item.choice_id === id; });
   }
 
-  function staleDraft() {
-    return !!(options.catalog && options.catalog.revision && draft.some(function (item) {
-      return item.scope === options.catalog.scope && item.revision !== options.catalog.revision;
-    }));
+  // A catalog revision covers the whole list. Compare the original source
+  // fields, independent of JSON key order, never the installer's edits.
+  function sameSource(a, b) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== "object" || typeof b !== "object" || Array.isArray(a) !== Array.isArray(b)) return false;
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length &&
+      keys.every(key => Object.prototype.hasOwnProperty.call(b, key) && sameSource(a[key], b[key]));
   }
 
-  function clearChangedType() {
-    draft = draft.filter(function (item) {
-      return item.scope !== options.catalog.scope || item.revision === options.catalog.revision;
-    });
+  function changed(item) {
+    const data = options.catalog;
+    return data && data.ready && data.revision && item.scope === data.scope && item.revision !== data.revision;
+  }
+
+  function staleDraft() {
+    return draft.some(changed);
+  }
+
+  function clearChangedDevices() {
+    draft = draft.filter(item => !changed(item));
     if (!draft.length && selectedOnly) {
       showAll();
       return;
@@ -175,6 +186,9 @@ function createDevicePicker(options) {
     var search = el("search").value.trim().toLowerCase();
     var data = options.catalog || { choices: [] };
     el("repair-open").hidden = !options.repair || !data.ready || !Array.isArray(data.missing) || !data.missing.length;
+    for (const item of draft) {
+      if (changed(item) && sameSource(item.source, data.seen[item.choice_id])) item.revision = data.revision;
+    }
     var stale = staleDraft();
     var active = rows.contains(document.activeElement) ? document.activeElement : null;
     var focus = active && { id: active.closest("tr").dataset.choice, field: active.dataset.field };
@@ -240,7 +254,7 @@ function createDevicePicker(options) {
     el("helper").hidden = selectedOnly || !options.helper || !options.helper();
     el("browse").setAttribute("aria-disabled", String(data.loading === true || !!options.pending));
     text("catalog-status", data.error ||
-      (stale ? "This device list changed. Clear changed devices to choose from the current list." :
+      (stale ? "Some selected devices changed or are no longer available." :
         data.loading ? "Loading devices…" :
           data.ready && !selectedOnly && !matching.length ? (search ? (showExisting ? "No matching devices." : "No matching devices to add.") :
             data.choices.length ? "All devices in this category already have a Control4 driver." : "No compatible devices found.") :
@@ -253,11 +267,15 @@ function createDevicePicker(options) {
   }
 
   function reviewIssue() {
-    if (staleDraft()) return {
-      message: "The list for this device type changed. Review its devices again.",
-      label: "Clear changed devices",
-      action: clearChangedType,
-    };
+    const affected = draft.filter(changed);
+    if (affected.length) {
+      const more = affected.length > 1 ? " and " + (affected.length - 1) + " more" : "";
+      return {
+        message: "Discard edits for “" + (affected[0].name.trim() || affected[0].source.name) + "”" + more + "? Other selections stay.",
+        label: "Clear affected selections",
+        action: clearChangedDevices,
+      };
+    }
     if (!rooms.length) return { message: "Add a room to the Control4 project.",
       label: "Check for rooms", action: readState };
     if (!draft.length) return null;

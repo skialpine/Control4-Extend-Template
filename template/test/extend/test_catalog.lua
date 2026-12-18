@@ -6,9 +6,6 @@ local rows = {}
 for i = 1, 300 do
   rows[i] = { "dimmer/" .. i, "Reading room", "Reading lamp " .. i, true, false }
 end
-function C4:Hash(_, bytes)
-  return string.format("%064x", #bytes)
-end
 local function transfer(known)
   local pages, size = {}, 0
   assert(Catalog.publish(rows, known, function(data)
@@ -35,6 +32,9 @@ local same, size = transfer(snapshot.revision)
 assert(#same == 1 and not json:decode(same[1]).entities)
 assert(Catalog.collect(snapshot, id, ready)(same[1]))
 assert(not Catalog.collect(nil, id, ready)(same[1]))
+-- An equal-length rename must invalidate the cached catalog.
+rows[1][3] = "Reading desk 1"
+assert(json:decode(transfer(snapshot.revision)[1]).entities)
 print("Catalog bytes", bytes, size)
 local bad = json:decode(pages[2])
 bad.revision = string.rep("b", 64)

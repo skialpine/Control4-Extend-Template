@@ -33,11 +33,11 @@ def files(folder):
 PIN = "bed92602b7a1400f6073f89398bf2f9d817e8ed7"  # Finite Labs PR #355
 
 
-def copy_base(dest, revision, embedded=""):
+def copy_base(dest, revision, embedded="", modules="light ui"):
     subprocess.run(["uvx", "copier", "copy", "--quiet", "--trust", "--defaults",
                     "--vcs-ref", revision, "-d", "project_name=example-extension",
                     "-d", "github_org=example", "-d", "repo_visibility=private",
-                    "-d", "readme_driver_slug=root", "-d", "vendor_modules=light ui",
+                    "-d", "readme_driver_slug=root", "-d", f"vendor_modules={modules}",
                     "-d", f"embedded_drivers={embedded}", args.base.resolve(), dest], check=True)
 
 
@@ -168,12 +168,13 @@ with TemporaryDirectory() as tmp:
         dest = tmp / ("render-" + "-".join(map(str, flags)))
         dest.mkdir()
         base = dest / ".copier-answers.yml"
+        base_modules = "light ui" if choices["buttons"] else "ui"
         if args.base:
             embedded = ""
             if args.packages and {k for k, v in choices.items() if v} == set(profiles.get("c4", ())):
                 answers = (args.consumer / ".copier-answers.yml").read_text().splitlines()
                 embedded = next(s.split(": ", 1)[1] for s in answers if s.startswith("embedded_drivers: "))
-            copy_base(dest, PIN, embedded)
+            copy_base(dest, PIN, embedded, base_modules)
         else:
             base.write_text("project_name: sample\n")
         original = files(dest)
@@ -196,12 +197,23 @@ with TemporaryDirectory() as tmp:
             assert rendered[path] == hashlib.sha256((source / "template" / path).read_bytes()).digest(), path
         expected.add(answers.relative_to(dest))
         assert expected == rendered.keys() - original.keys()
-        for module in modules:
-            test = Path("test/extend") / f"test_{module}.lua"
-            if module in ("button_events", "experience", "project", "catalog", "setup", "performance", "foundation", "retry", "publisher", "paddles", "lighting", "subscription", "binary") and not args.base:
-                # This test drives the base template's timer and event helpers and shim.
-                continue
-            subprocess.run(["luajit", test], cwd=dest, env=lua, check=True)
+        if args.base:
+            runner = ["node", "test/extend.test.mjs"]
+            subprocess.run(runner, cwd=dest, check=True)
+            if not choices["binary"] and not choices["indicators"]:
+                # Reproduce an omitted base library in the disposable render.
+                missing = "light" if choices["buttons"] else "ui"
+                library = dest / "src/lib" / missing
+                hidden = dest / "omitted"
+                library.rename(hidden)
+                result = subprocess.run(runner, cwd=dest, capture_output=True, text=True)
+                hidden.rename(library)
+                assert result.returncode and f"Enable {missing}" in result.stderr, result.stderr
+        else:
+            # Only these fixtures can run without the base libraries and shim.
+            for module in ("source", "endpoint", "exports", "buttons", "indicators", "relay"):
+                if module in modules:
+                    subprocess.run(["luajit", f"test/extend/test_{module}.lua"], cwd=dest, env=lua, check=True)
         selected = {name for name, enabled in choices.items() if enabled}
         for profile, enabled in list(profiles.items()):
             if selected == set(enabled):

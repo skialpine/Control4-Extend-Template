@@ -5,7 +5,7 @@ _answers_file: .copier-answers-extend.yml
 buttons:
   type: bool
   default: false
-  help: Include physical button gesture handling?
+  help: Include physical button gestures and lighting? Requires the base light module.
 
 indicators:
   type: bool

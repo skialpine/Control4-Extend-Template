@@ -13,6 +13,7 @@ args = parser.parse_args()
 
 common = """
 window.writes = [];
+window.inventory = {revision:"fixture", outlet:"Outlet", ceiling:"Ceiling"};
 const missing = [{device:12,old:"old",room:"Study",name:"Desk lamp",
   previous:"Office · Reading lamp",family:"FAMILY"}];
 function replace(p) {
@@ -25,12 +26,12 @@ function replace(p) {
 connector = """
 Kit.call = async (cmd,p) => {
   if(cmd==="EXTEND_SETUP") return {request:p.request,host:42};
-  if(p.action) return replace(p);
-  return {request:p.request,revision:"fixture",missing,rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}],lights:[
+  if(cmd==="EXTEND_PROJECT" && p.action==="repair") return replace(p);
+  return {request:p.request,revision:inventory.revision,missing,rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}],lights:[
     {id:"a",name:"Pendant",room:"Study",dims:true},
     {id:"b",name:"Reading lamp",room:"Library",dims:true,destination:missing.length?null:"Desk lamp"},
-    {id:"c",name:"Outlet",room:"Study",dims:false},
-    {id:"d",name:"Ceiling",room:"Study",dims:true,destination:"Ceiling"}
+    {id:"c",name:inventory.outlet,room:"Study",dims:false},
+    {id:"d",name:inventory.ceiling,room:"Study",dims:true,destination:"Ceiling"}
   ]};
 };
 Kit.follow=()=>({open:async()=>true,call:Kit.call});
@@ -43,11 +44,11 @@ Kit.connectDriver = opts => {
       rooms:[{id:1,name:"Study"},{id:2,name:"Hall"}],setups:[{id:"lighting",name:"Lighting"}]});
     if(cmd==="HA_REPAIR") opts.handlers.HA_REPAIR_RESULT(replace(p));
     if(cmd==="HA_ADD_BROWSE") opts.handlers.HA_ADD_PAGE({request:p.request,cursor:1,
-      total:6,revision:"fixture",missing,choices:[
+      total:6,revision:inventory.revision,missing,choices:[
       {id:"a",name:"Pendant",area:"Study",capability:"load",family:"light",families:["light"]},
       {id:"b",name:"Reading lamp",area:"Library",capability:"load",existing:!missing.length,family:"light",families:["light"]},
-      {id:"c",name:"Outlet",area:"Study",capability:"load",family:"switch",families:["switch"]},
-      {id:"d",name:"Ceiling",area:"Study",capability:"load",family:"light",families:["light"],existing:true},
+      {id:"c",name:inventory.outlet,area:"Study",capability:"load",family:"switch",families:["switch"]},
+      {id:"d",name:inventory.ceiling,area:"Study",capability:"load",family:"light",families:["light"],existing:true},
       {id:"e",name:"Wall",area:"Study",capability:"buttons",family:"light",families:["light"]},
       {id:"f",name:"Offline",area:"Study",capability:"load",family:"light",families:["light"],unavailable:true}
     ]});
@@ -113,6 +114,26 @@ def check(browser, package, adapter, family, width):
     for request in writes:
         assert request["confirmed"] and request["device"] == 12 and request["id"] == "b"
         assert request["old"] == "old" and request["revision"] == "fixture"
+        assert request["family"] == family
+
+    # Refresh with an unrelated change, then change just one selected device.
+    page.check("#pick-c")
+    page.evaluate('inventory = {...inventory, revision:"next", ceiling:"New ceiling"}')
+    page.click("#browse")
+    assert page.is_enabled("#review")
+    assert page.is_checked("#pick-a") and page.is_checked("#pick-c")
+    page.evaluate('inventory = {...inventory, revision:"last", outlet:"New outlet"}')
+    page.click("#browse")
+    assert page.is_disabled("#review")
+    assert "Outlet" in page.inner_text("#review-blocker")
+    snap("changed")
+    page.press("#fix-selection", "Enter")
+    assert not page.is_checked("#pick-c") and page.is_checked("#pick-a")
+    assert name.input_value() == "Pending edit"
+    assert page.input_value('select[data-field="room_id"]') == "2"
+    assert page.is_enabled("#review") and len(page.evaluate("writes")) == 2
+    assert page.evaluate("document.activeElement.id") == "review"
+    snap("retained")
     page.close()
     print(package.name, width, "passed")
 

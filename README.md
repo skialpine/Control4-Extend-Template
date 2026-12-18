@@ -8,6 +8,10 @@ device state, Programming events, Quick Setup and diagnostics between projects.
 
 ## Apply the extension
 
+Select `ui` in the Finite Labs base template's `vendor_modules`. If you enable
+buttons, also select `light`, even for gestures alone. If a module is missing,
+update the base with Copier first. Keep the other modules your project uses.
+
 From a project already rendered with the base template, run the following
 with a reviewed local checkout of this extension. Use a clean working tree
 so you can review the generated files before committing.
@@ -20,13 +24,15 @@ Select buttons for paddle events and lighting, indicators for LED settings,
 and binary for switches, relays and contacts. Keep the generated
 `.copier-answers-extend.yml`, `src/extend/`, `test/extend/`,
 `test/extend.test.mjs` and `resources/extend/` in your project.
+Run `node --test test/extend.test.mjs` after applying either template to
+check the installed modules and run the generated tests.
 Update this extension separately from the base with
 `uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref HEAD`.
 These commands use the development revision until the first release is tagged.
 
 ## Test the template
 
-Install uv, Python 3 and LuaJIT. Run `make template-renders` to check all
+Install uv, Python 3, Node.js and LuaJIT. Run `make template-renders` to check all
 eight module combinations. Run `make check BASE=../control4-driver-template`
 to include the base library tests, example and upgrade checks described below.
 In a rendered project, the base `make test` target runs the shared fixtures
@@ -257,6 +263,10 @@ updating choices. Each choice uses its stable ID, original name and area.
 Use `existing` to hide a mapping by default and `locked` when the adapter
 cannot select it again. Read `selected` for review and remove confirmed IDs
 after a partial save. Adapters retain ownership of permissions and writes.
+
+On refresh, supply the complete list for the current scope in `catalog.seen`
+before marking it ready. Unchanged rows keep their edited name, room and type.
+Changed or missing selections block review until the installer clears them.
 
 Supply `catalog.missing` only after confirming a saved source is absent.
 The picker matches family and capability and excludes unavailable, assigned

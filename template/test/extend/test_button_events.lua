@@ -52,3 +52,26 @@ edge(3700, 9)
 stop()
 edge(3800, 23)
 assert(table.concat(events, ",") == "press2,hold_start,release")
+
+-- Buttons can expose each physical transition alongside the classified event.
+for _, window in ipairs({ 350, "native" }) do
+  events = {}
+  stop = buttons.subscribe(33, { a = { down = 8, up = 9, taps = { 21, 22, 23 } } }, window, 600, function(key, kind, n)
+    assert(key == "a")
+    events[#events + 1] = kind .. (n or "")
+  end, true)
+  edge(4000, 8)
+  edge(4000, 8)
+  edge(4050, 9)
+  edge(4100, 8)
+  edge(4150, 9)
+  edge(4150, 9)
+  edge(4200, 22)
+  now = 4500
+  ShimFireTimers("Extend.Button.33.a")
+  edge(5000, 8)
+  edge(5700, 9)
+  stop()
+  edge(5800, 8)
+  assert(table.concat(events, ",") == "down,up,down,up,press2,down,hold_start,up,release")
+end

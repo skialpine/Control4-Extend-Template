@@ -3,9 +3,9 @@
 local Button = {}
 Button.__index = Button
 
-function Button.new(window, hold, emit)
+function Button.new(window, hold, emit, includeEdges)
   assert((window == "native" or window > 0) and hold > 0)
-  return setmetatable({ window = window, hold = hold, emit = emit, count = 0 }, Button)
+  return setmetatable({ window = window, hold = hold, emit = emit, includeEdges = includeEdges, count = 0 }, Button)
 end
 
 -- Supply live source classifications only. Raw mode owns its own counts.
@@ -39,8 +39,14 @@ function Button:edge(now, pressed)
   if pressed and not self.down then
     self.down = true
     self.due = now + self.hold
+    if self.includeEdges then
+      self.emit("down")
+    end
   elseif not pressed and self.down then
     self.down = false
+    if self.includeEdges then
+      self.emit("up")
+    end
     if self.held then
       self:reset()
       self.emit("release")

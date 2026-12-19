@@ -12,12 +12,12 @@ Select `ui` in the Finite Labs base template's `vendor_modules`. If you enable
 buttons, also select `light`, even for gestures alone. If a module is missing,
 update the base with Copier first. Keep the other modules your project uses.
 
-Version 0.0.2 was tested with Copier 9.19.1 and the
+Version 0.0.3 was tested with Copier 9.19.1 and the
 [Finite Labs base at bed9260](https://github.com/finitelabs/control4-driver-template/tree/bed92602b7a1400f6073f89398bf2f9d817e8ed7).
 Start in a clean project already rendered with that base.
 
 ```sh
-uvx copier copy --vcs-ref v0.0.2 https://github.com/skialpine/Control4-Extend-Template.git .
+uvx copier copy --vcs-ref v0.0.3 https://github.com/skialpine/Control4-Extend-Template.git .
 ```
 
 Select buttons for paddle events and lighting, indicators for LED settings,
@@ -30,7 +30,7 @@ To update an existing installation to this version, use its own answers
 file. Review the diff before committing.
 
 ```sh
-uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.2
+uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.3
 ```
 
 ## Test the template

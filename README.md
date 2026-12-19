@@ -322,6 +322,15 @@ state and routes commands to its transport. With `buttons`, use
 the source. Stop the subscription when retiring the session. Use native
 classified events directly on models that supply them.
 
+Pass `true` as the optional sixth argument to
+`button_events.subscribe(device, layout, window, hold, emit, includeEdges)`
+to publish each physical Press and Release through the same callback.
+The callback receives `down` and `up` for transitions, alongside the existing
+`press` with its tap count, `hold_start` and `release` after a hold.
+For example, a double tap reports `down`, `up`, `down`, `up` and one
+`press` with count 2. Use the classified event for tap Programming.
+The default remains classified gestures only.
+
 ### Ownership and source notices
 
 The development baseline includes the merged embedded package API in PR #355. Its example light and

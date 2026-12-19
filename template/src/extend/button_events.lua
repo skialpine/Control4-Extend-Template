@@ -4,13 +4,13 @@ local Button = require("extend.buttons")
 local subscription = require("extend.subscription")
 local M = {}
 
-function M.subscribe(device, pairsByButton, window, hold, emit)
+function M.subscribe(device, pairsByButton, window, hold, emit, includeEdges)
   local edges, buttons = {}, {}
   for key, ids in pairs(pairsByButton) do
     local timer = "Extend.Button." .. device .. "." .. key
     local button = Button.new(window, hold, function(kind, count)
       emit(key, kind, count)
-    end)
+    end, includeEdges)
     local function advance(pressed)
       local now = C4:GetTickCount()
       if pressed == nil then

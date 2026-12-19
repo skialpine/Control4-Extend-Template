@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Let keypad drivers expose Press and Release independently of tap and hold events.
+## v0.0.3 (2026-12-18)
+
+- Let keypad drivers expose Press and Release separately from taps and holds ([#5](https://github.com/skialpine/Control4-Extend-Template/pull/5)).
 
 ## v0.0.2 (2026-12-18)
 

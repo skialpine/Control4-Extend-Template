@@ -12,8 +12,8 @@ Select `ui` in the Finite Labs base template's `vendor_modules`. If you enable
 buttons, also select `light`, even for gestures alone. If a module is missing,
 update the base with Copier first. Keep the other modules your project uses.
 
-Version 0.0.3 was tested with Copier 9.19.1 and the
-[Finite Labs base at bed9260](https://github.com/finitelabs/control4-driver-template/tree/bed92602b7a1400f6073f89398bf2f9d817e8ed7).
+We tested the template with Copier 9.19.1 and
+[Finite Labs v0.10.25](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25).
 Start in a clean project already rendered with that base.
 
 ```sh
@@ -42,8 +42,8 @@ In a rendered project, the base `make test` target runs the shared fixtures
 through `test/extend.test.mjs` in an isolated Lua environment per file.
 
 Pass `--base PATH` to `python3 tests/render.py` with a trusted Finite Labs
-template checkout containing [Finite Labs PR #355](https://github.com/finitelabs/control4-driver-template/tree/bed92602b7a1400f6073f89398bf2f9d817e8ed7).
-Fetch the merged source with `git fetch upstream main` if needed.
+template checkout containing [Finite Labs v0.10.25](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25).
+Fetch the tag with `git fetch upstream tag v0.10.25` if needed.
 The checks verify that the base files stay unchanged
 and run the synthetic paddle example with the native event library. The example
 uses a Lua shim and does not connect to a controller. The base checkout also
@@ -373,9 +373,9 @@ The build phase requires neither Copier nor the original source trees.
 Each consumer supplies its own `NOTICE` and unmodified `vendor/xml/LICENSE`
 and includes `resources/extend/notices.mk` from `Makefile.local`. The check
 compares both notices and the base license in each archive with the inputs.
-It covers HA Light and Switch plus Extend Connector, Light, Switch, Relay
-and Contact/Relay Extender. These
-fixtures do not verify production release pins or a complete suite release.
+It covers HA Light and Switch plus Extend Connector, Light, Switch, Relay,
+Keypad and Contact/Relay Extender. These fixtures do not verify production
+release pins or a complete suite release.
 
 Run HA's existing `test/test_ha_gestures.lua` and
 `test/test_ha_connected_light.lua` in the consumer to check saved event

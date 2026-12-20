@@ -12,7 +12,7 @@ Share the meaning of a device, its current state and its physical events. Keep s
 
 ### Two Copier templates
 
-Both development consumers use [Finite Labs PR #355](https://github.com/finitelabs/control4-driver-template/tree/bed92602b7a1400f6073f89398bf2f9d817e8ed7) pending release. The base owns child updates and selected package preparation. The base rejects unavailable files before an explicit addition. Both templates render into the consumer root with disjoint ownership.
+Both development consumers use [Finite Labs v0.10.25](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25). The base owns child updates and selected package preparation. The base rejects unavailable files before an explicit addition. Both templates render into the consumer root with disjoint ownership.
 
 | Owner | Files and responsibilities |
 | --- | --- |

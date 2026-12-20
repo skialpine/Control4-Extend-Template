@@ -30,7 +30,7 @@ def files(folder):
             for p in folder.rglob("*") if p.is_file() and ".git" not in p.relative_to(folder).parts}
 
 
-PIN = "bed92602b7a1400f6073f89398bf2f9d817e8ed7"  # Finite Labs PR #355
+PIN = "4b834d19956e19b301fe9a4c4f3bd35ba253ba53"  # Finite Labs v0.10.25
 
 
 def copy_base(dest, revision, embedded="", modules="light ui"):

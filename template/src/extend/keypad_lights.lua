@@ -121,23 +121,21 @@ end
 
 -- Give back every borrowed button of a device, or of all devices when nil, that is
 -- not shown again within ms. The wait keeps a brief disconnection from flashing them.
+-- The latest release of a button decides its wait.
 function M.release(device, ms)
+  local wait = {}
   for id, own in pairs(persist:get(SLOT, {})) do
     if not device or own.device == device then
-      idle[id] = true
+      idle[id] = wait
     end
   end
   SetTimer("Extend.KeypadLights." .. tostring(device), ms, function()
-    M.restoreAll(device, true)
-  end)
-end
-
-function M.restoreAll(device, onlyIdle)
-  for id, own in pairs(persist:get(SLOT, {})) do
-    if (not device or own.device == device) and (not onlyIdle or idle[id]) then
-      M.restore(own.device, own.button)
+    for id, own in pairs(persist:get(SLOT, {})) do
+      if idle[id] == wait then
+        M.restore(own.device, own.button)
+      end
     end
-  end
+  end)
 end
 
 -- Call from OnDriverDestroyed. It runs before a deletion, but also before an update

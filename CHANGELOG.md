@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Fixed borrowed keypad lights, which a physical keypad kept on the off color. Both of its colors are now set to the one to show.
+## v0.0.8 (2026-12-22)
+
+- Fixed borrowed keypad lights, which a physical keypad kept on the off color. Both of its colors are now set to the one to show ([#15](https://github.com/skialpine/Control4-Extend-Template/pull/15)).
 
 ## v0.0.7 (2026-12-22)
 

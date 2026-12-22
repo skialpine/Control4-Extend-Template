@@ -3,14 +3,21 @@
 local Frames = {}
 
 -- One reader per connection. Call the result with each chunk. Every complete message goes to
--- `deliver` with its newline. A message that never ends is dropped once it passes `limit` bytes.
+-- `deliver` with its newline. A message that passes `limit` bytes before it ends is dropped whole.
 function Frames.reader(deliver, limit)
-  local rest = ""
+  local rest, dropping = "", false
   return function(chunk)
     local data = rest .. chunk
+    if dropping then
+      local stop = data:find("\n", 1, true)
+      if not stop then
+        return
+      end
+      data, dropping = data:sub(stop + 1), false
+    end
     rest = data:match("[^\n]*$")
     if #rest > (limit or 65536) then
-      rest = ""
+      rest, dropping = "", true
     end
     for frame in data:gmatch("[^\n]*\n") do
       deliver(frame)

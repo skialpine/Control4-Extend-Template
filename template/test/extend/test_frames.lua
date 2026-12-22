@@ -25,11 +25,12 @@ expect("open a$|open b$|open c$|open d$")
 read("en e\n")
 expect("open a$|open b$|open c$|open d$|open e$")
 
--- An endless message can't grow without bound, and the reader recovers at the next one.
+-- An endless message can't grow without bound. All of it is dropped, never its end alone.
 read = reader(8)
-read("123456789")
-read("\nnext\n")
-expect("$|next$")
+read("a\n123456789")
+read("set 1")
+read("set 2\nnext\n")
+expect("a$|next$")
 
 -- Each connection has its own reader, so nothing carries over.
 reader()("half")

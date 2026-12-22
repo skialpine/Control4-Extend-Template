@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added `extend.frames`, which splits data from a connection into its messages. A controller can deliver several at once.
+- Added `extend.settle`, which treats a wireless device's state as unknown after a controller restart until the device has reported. Director shows it as off until then.
+- `extend.foundation` passes an adapter's `start` the reason that Director loaded the driver.
+
 ## v0.0.8 (2026-12-22)
 
 - Fixed borrowed keypad lights, which a physical keypad kept on the off color. Both of its colors are now set to the one to show ([#15](https://github.com/skialpine/Control4-Extend-Template/pull/15)).

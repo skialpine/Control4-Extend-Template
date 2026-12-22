@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Fixed borrowed keypad lights returning too soon when the connection drops shortly after a start. Each release now keeps its own wait.
+## v0.0.7 (2026-12-22)
+
+- Fixed borrowed keypad lights returning too soon when the connection drops shortly after a start. Each release now keeps its own wait ([#13](https://github.com/skialpine/Control4-Extend-Template/pull/13)).
 
 ## v0.0.6 (2026-12-22)
 

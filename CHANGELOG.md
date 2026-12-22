@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added button lights for keypad drivers: hear what a linked device wants shown, and show it on an older Control4 keypad, then give the keypad its own settings back.
+- Added `indicate` to `extend.exports`, so a paired project can set an indicator that has no state to read.
+
 ## v0.0.5 (2026-12-22)
 
 - Added button links for keypad drivers, which send taps and holds to linked devices ([#9](https://github.com/skialpine/Control4-Extend-Template/pull/9)).

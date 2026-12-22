@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Fixed `extend.frames` delivering the end of an oversized message as a message of its own.
+## v0.0.10 (2026-12-22)
+
+- Fixed `extend.frames` delivering the end of an oversized message as a message of its own ([#19](https://github.com/skialpine/Control4-Extend-Template/pull/19)).
 
 ## v0.0.9 (2026-12-22)
 

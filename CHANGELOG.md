@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed `extend.frames` delivering the end of an oversized message as a message of its own.
+
 ## v0.0.9 (2026-12-22)
 
 - Added `extend.frames`, which splits data from a connection into its messages. A controller can deliver several at once ([#17](https://github.com/skialpine/Control4-Extend-Template/pull/17)).

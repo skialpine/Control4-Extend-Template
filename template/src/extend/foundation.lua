@@ -115,10 +115,11 @@ function M.install(adapter)
     end
   end
 
-  function OnDriverLateInit()
+  -- Director says why it loaded the driver, such as DIT_STARTUP when it started itself.
+  function OnDriverLateInit(reason)
     if M.lateInit() then
       events:restoreEvents()
-      adapter.start()
+      adapter.start(reason)
     end
   end
 

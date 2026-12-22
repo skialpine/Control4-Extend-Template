@@ -20,7 +20,8 @@ foundation.install({
   init = function()
     run[#run + 1] = "init"
   end,
-  start = function()
+  start = function(reason)
+    assert(reason == "DIT_STARTUP")
     run[#run + 1] = "start"
   end,
   destroy = function()
@@ -29,7 +30,7 @@ foundation.install({
 })
 OnDriverInit()
 assert(allowed == false and log:isEnabled() and table.concat(run, ",") == "values,init")
-OnDriverLateInit()
+OnDriverLateInit("DIT_STARTUP")
 OnDriverDestroyed()
 assert(not log:isEnabled() and table.concat(run, ",") == "values,init,events,start,destroy")
 

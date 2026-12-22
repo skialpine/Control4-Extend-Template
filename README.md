@@ -69,6 +69,14 @@ fixture tags exist only during the test.
   `reset()` on success, cancellation, configuration change, revocation or
   teardown. Reconnect from current settings. Never retry a rejected credential
   or replay a command or gesture.
+- Pass everything a connection receives through its own
+  `Frames.reader(deliver)`. A controller can deliver several messages as one
+  chunk, even with a delimiter set. Create a new reader for each connection.
+- When following another device's variables, call `Settle.start(reason)` with the
+  reason `start` receives. Don't use a value until `Settle.ready(proxy)`. Call
+  `Settle.reported(proxy)` when the value changes and `Settle.wait` for a device
+  that doesn't change. After a restart Director shows wireless lights as off
+  until they report.
 - Enable buttons for raw edges. Use one classifier per button. Supply monotonically
   increasing millisecond timestamps, including equal times for ordered edges.
   Schedule advance at its returned absolute deadline and cancel on reset or loss.

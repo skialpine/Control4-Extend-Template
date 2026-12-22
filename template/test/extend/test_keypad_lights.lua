@@ -86,6 +86,17 @@ Lights.show(70, 0, { on = "ff0000", off = "001100", lit = true })
 ShimFireTimers("Extend.KeypadLights.70")
 expect("70/2 LED_ON=b00000, 70/2 LED_OFF=0000b0, 70 1002=1, 70 1002=0, 70/2 FOLLOW_BOUND_COLOR=True")
 
+-- A disconnection has its own wait. The one from startup must not cut it short.
+Lights.release(nil, 120000)
+Lights.show(70, 0, { on = "ff0000", off = "001100", lit = true })
+Lights.show(71, 0, { on = "ff0000", off = "001100", lit = true })
+Lights.release(70, 30000)
+ShimFireTimers("Extend.KeypadLights.nil")
+expect("")
+Lights.show(70, 0, { on = "ff0000", off = "001100", lit = true })
+ShimFireTimers("Extend.KeypadLights.70")
+expect("")
+
 -- A restart keeps the saved settings. Never save what this driver itself painted.
 Lights.stop()
 assert(#sent == 10)

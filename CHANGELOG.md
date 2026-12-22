@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed borrowed keypad lights returning too soon when the connection drops shortly after a start. Each release now keeps its own wait.
+
 ## v0.0.6 (2026-12-22)
 
 - Added button lights for keypad drivers: hear what a linked device wants shown, and show it on an older Control4 keypad, then give the keypad its own settings back ([#11](https://github.com/skialpine/Control4-Extend-Template/pull/11)).

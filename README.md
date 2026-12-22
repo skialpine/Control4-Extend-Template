@@ -177,7 +177,9 @@ end)
 - A channel in `extend.exports` can supply `indicate(...)` for this. A session
   calls it only with a control grant and a subscription.
 
-The commands were checked on a two-button keypad without hardware on OS 3.4.3.
+It sets both of the button's colors to the one to show. Only the keypad's own link
+can switch the light, and the driver's reported color is no proof of what it
+shows. This was checked on a physical two-button keypad on OS 3.3.0.
 
 ### Relay and contact bindings
 

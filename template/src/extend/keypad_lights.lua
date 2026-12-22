@@ -9,16 +9,11 @@ local M = {}
 local SLOT = "KeypadLights"
 local shown, idle = {}, {}
 
-local function variable(button)
-  return 1000 + button
-end
-
 local function key(device, button)
   return device .. "/" .. button
 end
 
--- The keypad's saved settings. Nothing else reports them to a driver, and the state
--- variable can disagree with the light, so go by the color it last showed.
+-- The keypad's saved settings. Nothing else reports them to a driver.
 local function read(device)
   local items = C4:GetProjectItems("PROXIES", "NO_ROOT_TAGS") or ""
   local _, at = items:find("<id>" .. device .. "</id>", 1, true)
@@ -32,13 +27,9 @@ local function read(device)
       return info:match("<" .. name .. ">([^<]*)</" .. name .. ">")
     end
     local button, on, off = tonumber(field("ButtonNum")), field("LedOnColor"), field("LedOffColor")
-    local follow, current = field("FollowBoundColor"), field("LedCurColor")
+    local follow = field("FollowBoundColor")
     if button and on and off and #on == 6 and #off == 6 and follow then
-      local lit = field("CurState") == "True"
-      if on ~= off and (current == on or current == off) then
-        lit = current == on
-      end
-      result[button] = { on = on, off = off, lit = lit, follow = follow == "True" }
+      result[button] = { on = on, off = off, follow = follow == "True" }
     end
   end
   return result
@@ -48,16 +39,9 @@ local function follow(device, button, value)
   C4:SendToDevice(device, "SET_FOLLOW_BOUND_COLOR", { FOLLOW = value and "True" or "False", BUTTON_ID = button })
 end
 
-local function light(device, button, lit)
-  C4:SetDeviceVariable(device, variable(button), lit and "1" or "0")
-end
-
-local function paint(device, button, value)
-  C4:SendToDevice(device, "SET_LED_ON", { COLOR = value.on, BUTTON_ID = button })
-  C4:SendToDevice(device, "SET_LED_OFF", { COLOR = value.off, BUTTON_ID = button })
-  -- A new color only shows when the light next changes.
-  light(device, button, not value.lit)
-  light(device, button, value.lit)
+local function paint(device, button, on, off)
+  C4:SendToDevice(device, "SET_LED_ON", { COLOR = on, BUTTON_ID = button })
+  C4:SendToDevice(device, "SET_LED_OFF", { COLOR = off, BUTTON_ID = button })
 end
 
 -- Show value.on or value.off. The first call for a button saves its own settings.
@@ -75,23 +59,17 @@ function M.show(device, button, value)
     saved[id] = own
     persist:set(SLOT, saved)
   end
-  local last = shown[id]
-  shown[id] = { on = value.on, off = value.off, lit = value.lit }
-  if not last then
+  if not shown[id] then
     -- Otherwise what the keypad is linked to would replace the colors.
     follow(device, button, false)
-    -- It can still turn the light on or off. Put it back.
-    RegisterVariableListener(device, variable(button), function(_, _, state)
-      local want = shown[id]
-      if want and (state == "1" or state == "True") ~= want.lit then
-        light(device, button, want.lit)
-      end
-    end)
   end
-  if not last or last.on ~= value.on or last.off ~= value.off then
-    paint(device, button, value)
-  elseif last.lit ~= value.lit then
-    light(device, button, value.lit)
+  -- Only the keypad's own link can switch the light. Setting its state variable changes
+  -- what its driver reports and sends the keypad nothing. So make both colors the one to
+  -- show, which holds whatever that link does.
+  local color = value.lit and value.on or value.off
+  if shown[id] ~= color then
+    shown[id] = color
+    paint(device, button, color, color)
   end
   return true
 end
@@ -99,11 +77,8 @@ end
 local function giveBack(own)
   local device, button = own.device, own.button
   local id = key(device, button)
-  if shown[id] then
-    UnregisterVariableListener(device, variable(button))
-  end
   shown[id], idle[id] = nil, nil
-  paint(device, button, own)
+  paint(device, button, own.on, own.off)
   -- Last, since this makes the keypad ask its own link for colors.
   follow(device, button, own.follow)
 end

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added button links for keypad drivers, which send taps and holds to linked devices.
+- Added an optional startup phase to `extend.foundation.install`, so saved links stay connected after a controller restart.
+
 ## v0.0.4 (2026-12-20)
 
 - Verified the template against Finite Labs v0.10.25 ([#7](https://github.com/skialpine/Control4-Extend-Template/pull/7)). Generated driver code is unchanged.

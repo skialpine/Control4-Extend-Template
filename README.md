@@ -116,6 +116,34 @@ Use the native tap event for single, double or triple tap Programming. Director
 can combine rapid repeats of the same push or release ID, so counting those
 callbacks at the destination cannot reliably recover the gesture.
 
+### Button links
+
+Enable `buttons` for `extend.button_links`. Use it when a driver acts as a keypad
+and its buttons link to lights or other devices.
+
+```lua
+local links = require("extend.button_links").new()
+require("extend.foundation").install({
+  init = function()
+    links:add(200, "Button 1 Link")
+  end,
+  start = start,
+  destroy = function()
+    links:release()
+  end,
+})
+```
+
+- Call `add(id, name)` in the optional `init` phase for every saved link.
+  Director drops the saved connection of a link that is missing when
+  `OnDriverLateInit` runs. A newly configured keypad can add its links later.
+- If the driver also uses `lib.bindings`, call its `restoreBindings()` first in
+  `init`. It removes links it did not create, including these.
+- Pass `down`, `hold_start` and `up` to `event(id, kind)`. A press sends
+  `DO_PUSH`, then `DO_CLICK`, or `DO_RELEASE` after a hold. The adapter supplies
+  the hold time through `extend.button_events`.
+- Call `release()` when the source is lost, so a linked light stops ramping.
+
 ### Relay and contact bindings
 
 Enable `binary` for the relay and contact modules. Use `extend.relay`

@@ -101,7 +101,8 @@ function M.destroy()
   log:setLogMode("Off")
 end
 
--- For drivers that have no extra startup or teardown phases.
+-- For drivers that have no extra teardown phases. An adapter's optional init runs
+-- in OnDriverInit, before Director resolves saved connections.
 function M.install(adapter)
   local values = require("lib.values")
   local events = require("lib.events")
@@ -109,6 +110,9 @@ function M.install(adapter)
   function OnDriverInit()
     M.init(false)
     values:restoreValues()
+    if adapter.init then
+      adapter.init()
+    end
   end
 
   function OnDriverLateInit()

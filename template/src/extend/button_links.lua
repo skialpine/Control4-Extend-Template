@@ -9,6 +9,7 @@ end
 
 -- Call this from OnDriverInit for saved links. The keypad is the consumer, and
 -- Director drops the saved connection of a link missing by OnDriverLateInit.
+-- If lib.bindings is loaded, restore it first. It removes links it did not create.
 -- A repeated ID is left alone.
 function Links:add(id, name)
   if not self.added[id] then

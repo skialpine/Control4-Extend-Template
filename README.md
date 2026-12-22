@@ -137,6 +137,8 @@ require("extend.foundation").install({
 - Call `add(id, name)` in the optional `init` phase for every saved link.
   Director drops the saved connection of a link that is missing when
   `OnDriverLateInit` runs. A newly configured keypad can add its links later.
+- If the driver also uses `lib.bindings`, call its `restoreBindings()` first in
+  `init`. It removes links it did not create, including these.
 - Pass `down`, `hold_start` and `up` to `event(id, kind)`. A press sends
   `DO_PUSH`, then `DO_CLICK`, or `DO_RELEASE` after a hold. The adapter supplies
   the hold time through `extend.button_events`.

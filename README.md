@@ -144,6 +144,41 @@ require("extend.foundation").install({
   the hold time through `extend.button_events`.
 - Call `release()` when the source is lost, so a linked light stops ramping.
 
+### Button lights
+
+Enable `buttons` for `extend.link_lights` and `extend.keypad_lights`. The first
+hears what a linked device says a button's light should be. The second shows it
+on an older Control4 keypad (`control4_keypad_kpz-*.c4i`). They work alone or
+together.
+
+```lua
+local borrowed = require("extend.keypad_lights")
+local lights
+lights = require("extend.link_lights").new(function(id, light)
+  if light then
+    borrowed.show(keypad, id - 200, light)
+  else
+    borrowed.restore(keypad, id - 200)
+  end
+end)
+```
+
+- Call `lights:add(id, { follow = true, on = "0000ff", off = "000000" })` beside
+  each `links:add`, then `lights:start()` once in `start`. It handles the link's
+  messages and connection changes. `set(id, field, value)` changes a setting.
+- `light` is `{ on, off, lit }`, or nil when nothing linked reports a state. With
+  `follow`, the linked device's colors replace `on` and `off`.
+- `borrowed.show(keypad, button, light)` saves the keypad's own settings before
+  its first change and returns false if it can't read them. The keypad's own
+  links cannot change the light until `restore(keypad, button)`.
+- Call `borrowed.release(keypad, ms)` when the connection is lost. It gives back
+  what is not shown again in time. Call `borrowed.release(nil, ms)` in `start`
+  and `borrowed.stop()` in `destroy`, so no keypad is left changed.
+- A channel in `extend.exports` can supply `indicate(...)` for this. A session
+  calls it only with a control grant and a subscription.
+
+The commands were checked on a two-button keypad without hardware on OS 3.4.3.
+
 ### Relay and contact bindings
 
 Enable `binary` for the relay and contact modules. Use `extend.relay`

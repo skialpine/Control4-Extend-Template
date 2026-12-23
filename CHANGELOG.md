@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added `extend.certificate`, which says what is wrong with a certificate on controllers whose OS gives drivers no OpenSSL.
+- Verified the template against Finite Labs v0.10.28.
+
 ## v0.0.10 (2026-12-22)
 
 - Fixed `extend.frames` delivering the end of an oversized message as a message of its own ([#19](https://github.com/skialpine/Control4-Extend-Template/pull/19)).

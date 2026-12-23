@@ -270,6 +270,29 @@ local ok, problem, expiry = pcall(certificate.problem, {
 It doesn't check signatures. Always verify the peer on the connection itself.
 Only the first certificate in each text is read.
 
+### Replacing older devices
+
+`extend.scenes` moves a light's place in Advanced Lighting scenes to its
+replacement. `directScenePlan` returns nil when a light is in no scene, belongs
+to a load group or has settings it can't copy. Check the `read` result to tell
+these apart. `moveDirectScenes` adds the replacement to every
+scene, checks each against the scene agent, and only then removes the original.
+If a check fails before that, it takes the replacement out again.
+
+`extend.programming` lists the Programming that still has to move. Drivers can
+read Programming but can't change it, so the installer moves each script in
+Composer. Call `read` before anything changes and save the result. Then call
+`remaining` with a new `read` until the list is empty.
+
+```lua
+local saved = programming.read({ [lightId] = true })
+-- Add the replacement and let the installer move the scripts, then:
+local replaced = { [lightId] = replacementId }
+local left = programming.remaining(saved, programming.read(replaced), replaced)
+```
+
+`read` returns nil when any Programming can't be read. Never treat that as none.
+
 ### Shared lighting checks
 
 Run the complete adapter comparison from this checkout with the paths to

@@ -96,7 +96,8 @@ function Programming.read(replaced, programs)
   return ok and found or nil
 end
 
--- What is left to do, compared with the scripts read before anything moved. `eventFor` gives the
+-- What is left to do, compared with the scripts read before anything moved, or with an original's
+-- own scripts as they are now. `eventFor` gives the
 -- replacement's event for an original's, when their numbers differ. Each row has `todo`:
 --   "copy"    the original's event script isn't on the replacement yet
 --   "action"  a script still acts on an original
@@ -104,8 +105,17 @@ end
 --   "event"   the replacement has no matching event
 -- An original's own script needs no removal: it goes with the device.
 function Programming.remaining(saved, current, replaced, eventFor)
-  local rows = {}
-  for _, row in pairs(saved) do
+  local rows, expected = {}, {}
+  for key, row in pairs(saved) do
+    expected[key] = row
+  end
+  -- A script added or edited on an original since then would be lost with the device.
+  for key, row in pairs(current) do
+    if replaced[row.device] then
+      expected[key] = row
+    end
+  end
+  for _, row in pairs(expected) do
     local replacement, device, event = replaced[row.device], row.device, row.event
     if replacement then
       device = type(replacement) == "number" and replacement or nil

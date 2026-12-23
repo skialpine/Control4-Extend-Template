@@ -47,6 +47,11 @@ assert(remaining(nil, copied) == "changed 60:1")
 -- A script written meanwhile that acts on an original is found too, once.
 assert(remaining(nil, copied, moved, on(60, 2, act(10, "<off>"))) == "action 60:2")
 
+-- So is one added or edited on an original, which would be lost with the device.
+assert(remaining(nil, copied, moved, on(20, 3, scene)) == "copy 20:3")
+assert(remaining(nil, copied, moved, on(20, 3, scene), on(21, 3, scene)) == "")
+assert(remaining(nil, on(10, 5004, act(50, "<scene 6>")), copied, moved) == "changed 10:5004")
+
 -- A replacement can number its events differently, or have no match.
 local function renumber(device, event)
   return device == 10 and event == 5004 and 101 or nil

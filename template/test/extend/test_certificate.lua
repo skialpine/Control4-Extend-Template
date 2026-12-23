@@ -99,6 +99,8 @@ assert(problem(server({ issuerId = "two" })) == "authority", "same name, differe
 assert(problem(server(), nil, nil, server()) == "ca")
 assert(certificate.problem({ ca = build({ ca = false }) }, june) == nil, "a certificate that signed itself")
 assert(problem(server({ purpose = 2 })) == "purpose")
+assert(problem(server(), nil, nil, build({ ca = true, id = "one", purpose = 2 })) == "purpose", "a limited authority")
+assert(problem(server(), nil, nil, build({ ca = true, id = "one", purpose = 1 })) == nil)
 assert(problem(server({ address = "\192\0\2\3" })) == "address")
 assert(certificate.problem({ ca = ca, cert = server({ purpose = 2 }), role = "client" }, june) == nil)
 
@@ -135,9 +137,10 @@ for _, wrap in ipairs({
 end
 assert(certificate.matches(certificate.read(curve), pem("PRIVATE KEY", sec1())) == nil, "a key without its public half")
 assert(certificate.matches(certificate.read(curve), pem("PRIVATE KEY", pkcs8(der(0x04, "seed")))) == nil, "Ed25519")
-local function compressed(x)
-  return der(0x30, der(0x02, "\1"), der(0x04, "secret"), der(0xA1, der(0x03, "\0\2", x)))
+local function compressed(x, odd)
+  return der(0x30, der(0x02, "\1"), der(0x04, "secret"), der(0xA1, der(0x03, "\0", odd and "\3" or "\2", x)))
 end
+assert(problem(curve, pem("PRIVATE KEY", compressed(("p"):rep(32), true))) == "key", "same first coordinate")
 assert(problem(curve, pem("PRIVATE KEY", compressed(("p"):rep(32)))) == nil)
 assert(problem(curve, pem("PRIVATE KEY", compressed(("q"):rep(32)))) == "key")
 
@@ -148,4 +151,13 @@ for size = 0, #whole - 1 do
 end
 assert(not pcall(certificate.read, pem("CERTIFICATE", whole .. "\0")))
 assert(not pcall(certificate.read, "not a certificate"))
-assert(not pcall(certificate.read, build({ from = "261301000000Z" })))
+for _, date in ipairs({
+  "261301000000Z",
+  "260229000000Z",
+  "260431000000Z",
+  "260100000000Z",
+  "260101240000Z",
+  "260101006000Z",
+}) do
+  assert(not pcall(certificate.read, build({ from = date })), date)
+end

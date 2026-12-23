@@ -48,7 +48,7 @@ local function expect(node, tag)
 end
 
 -- A name as text. Issuers may store the same name as another string type, case or spacing.
-local function text(der, node)
+local function nameText(der, node)
   local list = {}
   for _, set in ipairs(children(der, node.first, node.last)) do
     for _, pair in ipairs(children(der, set.first, set.last)) do
@@ -71,7 +71,10 @@ local function epoch(der, node)
   end
   local y, m, d, h, min, s = text:match("^(%d%d%d%d)(%d%d)(%d%d)(%d%d)(%d%d)(%d%d)Z$")
   y, m, d = assert(tonumber(y), "date"), tonumber(m), tonumber(d)
-  assert(DAYS[m] and d >= 1 and d <= 31, "date")
+  h, min, s = tonumber(h), tonumber(min), tonumber(s)
+  local leap = m == 2 and y % 4 == 0 and (y % 100 ~= 0 or y % 400 == 0) and 1 or 0
+  assert(DAYS[m] and d >= 1 and d <= (DAYS[m + 1] or 365) - DAYS[m] + leap, "date")
+  assert(h < 24 and min < 60 and s < 60, "date")
   local prior = m > 2 and y or y - 1
   local leaps = math.floor(prior / 4) - math.floor(prior / 100) + math.floor(prior / 400) - 477
   return ((y - 1970) * 365 + leaps + DAYS[m] + d - 1) * 86400 + h * 3600 + min * 60 + s
@@ -97,8 +100,8 @@ function M.read(pem)
     return der:sub(node.start, node.last)
   end
   local cert = {
-    issuer = text(der, expect(parts[at + 2], 0x30)),
-    subject = text(der, expect(parts[at + 4], 0x30)),
+    issuer = nameText(der, expect(parts[at + 2], 0x30)),
+    subject = nameText(der, expect(parts[at + 4], 0x30)),
     from = epoch(der, dates[1]),
     to = epoch(der, dates[2]),
     spki = raw(expect(parts[at + 5], 0x30)),
@@ -112,9 +115,8 @@ function M.read(pem)
         local id = der:sub(expect(fields[1], 0x06).first, fields[1].last)
         local value = expect(fields[#fields], 0x04)
         if id == OID.san then
-          for _, name in
-            ipairs(children(der, expect(children(der, value.first, value.last)[1], 0x30).first, value.last))
-          do
+          local inner = expect(children(der, value.first, value.last)[1], 0x30)
+          for _, name in ipairs(children(der, inner.first, inner.last)) do
             if name.tag == 0x87 and name.last - name.first == 3 then
               cert.addresses[table.concat({ der:byte(name.first, name.last) }, ".")] = true
             end
@@ -171,9 +173,15 @@ function M.matches(cert, pem)
   for index = 3, #key do
     if key[index].tag == 0xA1 then
       local own = bytes(der, expect(children(der, key[index].first, key[index].last)[1], 0x03)):sub(2)
-      -- Either point can be compressed to its first coordinate.
-      local size = math.min(#own, #public)
-      return own == public or (#own ~= #public and own:sub(2, size) == public:sub(2, size))
+      if #own == #public then
+        return own == public
+      end
+      -- One is compressed: its first coordinate, and whether the second is odd.
+      local short, long = own, public
+      if #own > #public then
+        short, long = public, own
+      end
+      return short:sub(2) == long:sub(2, #short) and short:byte() == 2 + long:byte(-1) % 2
     end
   end
 end
@@ -202,8 +210,11 @@ function M.problem(p, now)
     elseif cert.issuer ~= authority.subject then
       return "authority"
     end
-    if p.role and cert.purposes and not cert.purposes[p.role] then
-      return "purpose"
+    -- An authority can also be limited to one purpose.
+    for _, one in ipairs({ cert, authority }) do
+      if p.role and one.purposes and not one.purposes[p.role] then
+        return "purpose"
+      end
     end
     if p.address and not cert.addresses[p.address] then
       return "address"

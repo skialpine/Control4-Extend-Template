@@ -258,8 +258,8 @@ generated paths and `missingDriverFile` checks for lost local files.
 
 `extend.certificate` reads a certificate without OpenSSL, which drivers can't
 load before OS 3.4.1. `problem` returns `"dates"`, `"ca"`, `"authority"`,
-`"purpose"`, `"address"` (IPv4 only) or `"key"`, or nil and the time the first certificate expires. It
-raises an error on malformed text.
+`"purpose"`, `"address"` (IPv4 only) or `"key"`, or nil and the time the first
+certificate expires. It raises an error on malformed text.
 
 ```lua
 local ok, problem, expiry = pcall(certificate.problem, {

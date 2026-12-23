@@ -13,7 +13,7 @@ buttons, also select `light`, even for gestures alone. If a module is missing,
 update the base with Copier first. Keep the other modules your project uses.
 
 We tested the template with Copier 9.19.1 and
-[Finite Labs v0.10.25](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25).
+[Finite Labs v0.10.28](https://github.com/finitelabs/control4-driver-template/tree/v0.10.28).
 Start in a clean project already rendered with that base.
 
 ```sh
@@ -42,8 +42,8 @@ In a rendered project, the base `make test` target runs the shared fixtures
 through `test/extend.test.mjs` in an isolated Lua environment per file.
 
 Pass `--base PATH` to `python3 tests/render.py` with a trusted Finite Labs
-template checkout containing [Finite Labs v0.10.25](https://github.com/finitelabs/control4-driver-template/tree/v0.10.25).
-Fetch the tag with `git fetch upstream tag v0.10.25` if needed.
+template checkout containing [Finite Labs v0.10.28](https://github.com/finitelabs/control4-driver-template/tree/v0.10.28).
+Fetch the tag with `git fetch upstream tag v0.10.28` if needed.
 The checks verify that the base files stay unchanged
 and run the synthetic paddle example with the native event library. The example
 uses a Lua shim and does not connect to a controller. The base checkout also
@@ -253,6 +253,22 @@ clearing the field before continuing. Use `stored` to read a field and `path`
 to restore it after updates. Treat an unwritable file as an error. Never log material
 or silently fall back to an unverified connection. `managed` identifies
 generated paths and `missingDriverFile` checks for lost local files.
+
+### Certificate checks
+
+`extend.certificate` reads a certificate without OpenSSL, which drivers can't
+load before OS 3.4.1. `problem` returns `"dates"`, `"ca"`, `"authority"`,
+`"purpose"`, `"address"` (IPv4 only) or `"key"`, or nil and the time the first certificate expires. It
+raises an error on malformed text.
+
+```lua
+local ok, problem, expiry = pcall(certificate.problem, {
+  ca = ca, cert = cert, key = key, role = "server", address = "192.0.2.2",
+}, os.time())
+```
+
+It doesn't check signatures. Always verify the peer on the connection itself.
+Only the first certificate in each text is read.
 
 ### Shared lighting checks
 

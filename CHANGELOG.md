@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.0.12 (2026-12-23)
+
 - Added `extend.scenes`, which moves a light's Advanced Lighting scenes to its replacement and verifies each one. Adapted from Control4-HA ([#23](https://github.com/skialpine/Control4-Extend-Template/pull/23)).
 - Added `extend.programming`, which lists the Composer Programming that still has to move to a replacement ([#23](https://github.com/skialpine/Control4-Extend-Template/pull/23)).
 

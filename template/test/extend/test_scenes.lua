@@ -380,6 +380,8 @@ do
     C4.GetProjectItems, C4.SendUIRequest, C4.SetTimer, C4.GetTickCount, print
   local source, sibling = sceneMember(51, 750), sceneMember(73, 820)
   local plans = migration.directScenePlan(migration.checkpoint(read(project(sceneAgent(source .. sibling)), 51)), 51)
+  local fresh = migration.directScenePlan(read(project(sceneAgent(source .. sibling)), 51), 51)
+  T.eq("a fresh reading gives the same plan as a saved one", codec.encode(fresh), codec.encode(plans))
   local lastRead, calls, delays, trace, settled, now
   print = function(line)
     trace[#trace + 1] = tostring(line)

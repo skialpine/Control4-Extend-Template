@@ -273,8 +273,9 @@ Only the first certificate in each text is read.
 ### Replacing older devices
 
 `extend.scenes` moves a light's place in Advanced Lighting scenes to its
-replacement. `directScenePlan` returns nil when a light belongs to a load group
-or has settings it can't copy. `moveDirectScenes` adds the replacement to every
+replacement. `directScenePlan` returns nil when a light is in no scene, belongs
+to a load group or has settings it can't copy. Check the `read` result to tell
+these apart. `moveDirectScenes` adds the replacement to every
 scene, checks each against the scene agent, and only then removes the original.
 If a check fails before that, it takes the replacement out again.
 

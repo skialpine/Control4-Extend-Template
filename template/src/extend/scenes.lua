@@ -665,6 +665,8 @@ function M.directScenePlan(snapshot, proxy, approvedMoves)
   if not M.complete(snapshot) or next(snapshot.groups) then
     return
   end
+  -- A fresh read has numeric keys and a saved one has strings.
+  snapshot = M.checkpoint(snapshot)
   local old = tostring(proxy)
   local references = snapshot.scenes[old]
   if not references or not next(references) then

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added `extend.scenes`, which moves a light's Advanced Lighting scenes to its replacement and verifies each one. Adapted from Control4-HA ([#23](https://github.com/skialpine/Control4-Extend-Template/pull/23)).
+- Added `extend.programming`, which lists the Composer Programming that still has to move to a replacement ([#23](https://github.com/skialpine/Control4-Extend-Template/pull/23)).
+
 ## v0.0.11 (2026-12-22)
 
 - Added `extend.certificate`, which says what is wrong with a certificate on controllers whose OS gives drivers no OpenSSL ([#21](https://github.com/skialpine/Control4-Extend-Template/pull/21)).

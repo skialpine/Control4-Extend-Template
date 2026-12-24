@@ -1,8 +1,9 @@
 // The base test target discovers test/*.test.mjs. Each Lua fixture gets
 // its own driver environment, just as it does in the template render matrix.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { Script } from "node:vm";
 
 // Check the installed base after either template changes. Copier renders
 // the extension alone in temporary directories during an update.
@@ -19,5 +20,13 @@ for (const file of readdirSync("test/extend").sort()) {
     execFileSync("luajit", ["test/extend/" + file], {
       env: { ...process.env, LUA_PATH: "test/?.lua;src/?.lua;vendor/?.lua;;" },
     });
+  });
+}
+
+// Parsing finds what a page would refuse to load.
+for (const file of readdirSync("src/extend").sort()) {
+  if (!file.endsWith(".js")) continue;
+  test("Extend " + file, () => {
+    new Script(readFileSync("src/extend/" + file, "utf8"), { filename: file });
   });
 }

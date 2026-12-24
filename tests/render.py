@@ -190,6 +190,8 @@ with TemporaryDirectory() as tmp:
         expected = {Path("test/extend/contracts.lua"), Path("test/extend.test.mjs"),
                     Path("resources/extend/notices.mk")}
         expected.update(Path("src/extend") / f"picker.{suffix}" for suffix in ("css", "js", "html"))
+        expected.update(Path("src/extend") / f"batch.{suffix}" for suffix in ("js", "html"))
+        expected.add(Path("src/extend/ask.js"))
         for module in modules:
             expected.add(Path("src/extend") / f"{module}.lua")
             expected.add(Path("test/extend") / f"test_{module}.lua")

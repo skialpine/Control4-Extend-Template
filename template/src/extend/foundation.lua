@@ -158,7 +158,7 @@ function M.install(adapter)
         end
         if adapter.licensed then
           adapter.licensed(allowed)
-        elseif allowed then
+        elseif allowed and Properties["Driver Status"] == drivercentral.UNLICENSED_STATUS then
           UpdateProperty("Driver Status", status)
         end
         if not allowed then

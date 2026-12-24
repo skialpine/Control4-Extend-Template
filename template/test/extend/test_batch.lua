@@ -98,6 +98,31 @@ active = true
 waiting()
 assert(not batch:state().running and batch:state().step == 1 and batch:state().index == 1)
 
+-- It stops in the pause between two devices too.
+calls = {}
+batch:start(options())
+finish()
+active = false
+ShimFireTimers("Extend.Batch")
+assert(table.concat(calls, ",") == "add a" and batch:state().problem == "Lost.")
+active = true
+
+-- An answer from a list that was dismissed doesn't touch the next one.
+batch:start(options())
+ShimFireTimers("Extend.Batch")
+local old = waiting
+active = false
+assert(not batch:running())
+active = true
+assert(batch:dismiss() and batch:start(options()))
+old("Late.")
+assert(batch:state().index == 1 and batch:state().failed == 0)
+finish()
+assert(batch:state().index == 2 and batch:state().items[1].problem == nil)
+active = false
+assert(not batch:running())
+active = true
+
 -- The time left starts from what a step usually takes and then follows this list's own pace.
 local steps = { { run = step("add "), seconds = 15 }, { run = step("move "), seconds = 5 } }
 assert(Batch.estimate(steps, 26) == 520 and Batch.estimate({ step("add ") }, 2) == 20)
@@ -166,6 +191,14 @@ for _ = 1, 4 do
   finish()
 end
 assert(table.concat(pushed, ",") == "12true,21true,22true,22false,end")
+
+-- A list that stops partway keeps what it did and is announced too.
+pushed = {}
+batch:start(watched)
+finish()
+finish("Check.", { added = 2 }, true)
+assert(table.concat(pushed, ",") == "12true,12false,end", table.concat(pushed, ","))
+assert(batch:state().problem == "Check." and batch:state().items[2].result.added == 2)
 
 -- An empty list ends at once.
 local empty = options()

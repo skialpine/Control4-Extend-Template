@@ -53,11 +53,13 @@ function createBatchView(options) {
       }
     };
     async function check() {
+      // A state pushed while this asks is newer than the answer, and has set its own timer.
+      const asked = timer;
       let next;
       try {
         next = await read();
       } catch (error) {
-        if (own !== watching) return;
+        if (own !== watching || timer !== asked) return;
         if (++failures < tries) {
           timer = setTimeout(check, wait);
         } else {
@@ -66,7 +68,7 @@ function createBatchView(options) {
         }
         return;
       }
-      if (own === watching) receive(next);
+      if (own === watching && timer === asked) receive(next);
     }
     timer = setTimeout(check, state ? wait : 0);
   }

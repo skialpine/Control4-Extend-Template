@@ -1022,6 +1022,8 @@ local function stageScene(run, plan, current)
   for argument, value in pairs(expected) do
     editable = editable or actual and actual[argument] ~= value
   end
+  -- Director adds a light with the On preset. An edit without a preset clears it.
+  editable = editable or actual ~= nil and actual.level_preset_id ~= expected.level_preset_id
   if not editable then
     traceScene(
       "staged settings rejected",

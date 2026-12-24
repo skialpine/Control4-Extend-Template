@@ -82,11 +82,7 @@ end
 --- Wait before asking Director for another device, so Composer and the other drivers keep up.
 --- @return Deferred<nil, string>
 function M:afterAdd()
-  local d = deferred.new()
-  SetTimer("Companions.Spacing", ADD_SPACING_MS, function()
-    d:resolve()
-  end)
-  return d
+  return delay(ADD_SPACING_MS)
 end
 
 local function oldSuffix(id)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `Binary.stream` passes a second callback to the subscription. It sends the first known state of a relay or contact that reports after the stream started.
+
 ## v0.0.15 (2026-12-23)
 
 - `extend.scenes` no longer plans to move a light whose scene flashes, delays, ignores its ramp or leaves the level alone. Director's commands can't copy these, so such a move always failed ([#29](https://github.com/skialpine/Control4-Extend-Template/pull/29)).

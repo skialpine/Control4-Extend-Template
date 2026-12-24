@@ -44,6 +44,29 @@ assert(not Binary.stream(function()
   return nil
 end, error))
 
+-- A state verified after the subscription started is sent once, as a snapshot.
+local frames, state = {}, nil
+local event, verified
+local stop = Binary.stream(function(emit, refresh)
+  event, verified = emit, refresh
+  refresh()
+  return function() end, function()
+    return state
+  end
+end, function(kind, sequence, closed)
+  frames[#frames + 1] = kind .. " " .. sequence .. " " .. tostring(closed)
+end)
+assert(stop and #frames == 1 and frames[1] == "snapshot 0 nil")
+verified()
+assert(#frames == 1)
+state = true
+verified()
+verified()
+assert(#frames == 2 and frames[2] == "snapshot 0 true")
+event(false)
+verified()
+assert(#frames == 3 and frames[3] == "transition 1 false")
+
 local output = Binary.new(11)
 local live = output.endpoint:select("output")
 local seq = 0

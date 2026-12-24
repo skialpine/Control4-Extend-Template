@@ -220,6 +220,13 @@ Send the opening snapshot even if the reader returns nil. An unknown state
 establishes the initial sequence without reporting open or closed. Stop the
 subscription when the stream retires. Start a fresh stream on reconnect.
 
+The subscription also receives a second callback, for a state that changes, is
+verified or is lost without an event, for example after a restart. It sends a
+snapshot at the current sequence when the state differs from the last one sent.
+Call it shortly after the change, so that an event for the same change is sent
+first and still fires Programming. Accept these snapshots on the destination at
+the sequence it already has.
+
 For adapter checks, add `--consumer PATH` to the render command with `--base`.
 The full render runs the consumer's adapter tests with the rendered modules
 first on the Lua search path.

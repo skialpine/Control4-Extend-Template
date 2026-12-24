@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `Binary.stream` passes a second callback to the subscription. It sends the first known state of a relay or contact that reports after the stream started ([#31](https://github.com/skialpine/Control4-Extend-Template/pull/31)).
+- `Binary.stream` passes a second callback to the subscription. It sends the state of a relay or contact that changes, is verified or is lost without an event ([#31](https://github.com/skialpine/Control4-Extend-Template/pull/31)).
 
 ## v0.0.15 (2026-12-23)
 

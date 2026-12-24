@@ -6,28 +6,24 @@ Binary.__index = Binary
 
 -- Subscribe once per selected channel and connection. The adapter returns a
 -- stop function and a synchronous state reader. An unbound channel returns nil.
--- A device can verify its state after the subscription starts, without an event.
--- The adapter then calls the second callback, which sends that first known state.
+-- A device can change, verify or lose its state without an event. The adapter
+-- then calls the second callback, which sends the state if it differs from the
+-- last one sent. Call it after any event for the same change.
 function Binary.stream(subscribe, send)
-  local sequence, started, known = 0, false, false
+  local sequence, started, last = 0, false, nil
   local stop, read
-  local function baseline()
-    local closed = read()
-    if not started or closed ~= nil then
-      started, known = true, closed ~= nil
-      send("snapshot", sequence, closed)
-    end
-  end
   stop, read = subscribe(function(closed)
-    sequence, known = sequence + 1, true
+    sequence, last = sequence + 1, closed
     send("transition", sequence, closed)
   end, function()
-    if started and not known then
-      baseline()
+    if started and read() ~= last then
+      last = read()
+      send("snapshot", sequence, last)
     end
   end)
   if stop then
-    baseline()
+    started, last = true, read()
+    send("snapshot", sequence, last)
   end
   return stop
 end

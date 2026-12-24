@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.0.15 (2026-12-23)
+
 - `extend.scenes` no longer plans to move a light whose scene flashes, delays, ignores its ramp or leaves the level alone. Director's commands can't copy these, so such a move always failed ([#29](https://github.com/skialpine/Control4-Extend-Template/pull/29)).
 - Added a `partial` option to `extend.scenes.directScenePlan`, which plans the scenes that can be moved and leaves the rest ([#29](https://github.com/skialpine/Control4-Extend-Template/pull/29)).
 

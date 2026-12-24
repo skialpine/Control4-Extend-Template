@@ -275,7 +275,8 @@ Only the first certificate in each text is read.
 `extend.scenes` moves a light's place in Advanced Lighting scenes to its
 replacement. `directScenePlan` returns nil when a light is in no scene, belongs
 to a load group or has settings it can't copy. Check the `read` result to tell
-these apart. `moveDirectScenes` adds the replacement to every
+these apart. Pass true as its fourth argument to plan the scenes it can copy and
+leave the rest for the installer. `moveDirectScenes` adds the replacement to every
 scene, checks each against the scene agent, and only then removes the original.
 If a check fails before that, it takes the replacement out again.
 A controller can stop partway through. Call it again with the same plans to

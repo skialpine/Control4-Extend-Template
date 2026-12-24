@@ -13,6 +13,7 @@
 - Added `ask.js`, whose `createAsk` keeps asking a busy controller for what a page reads, and says when an answer is slow. A request that changes something goes out once.
 - Added `project:afterAdd()`, the pause between adds, and the names of a replacement and the device it replaces, from Control4-HA.
 - `extend.paddles` fires the light proxy's own press, release and tap events when `Paddles.new` or `Lighting.new` names the proxy, as a native dimmer does. The driver's copies of those events are removed, so move Programming off them first. Declare `multi_click` as `True` in driver.xml, or Composer doesn't offer the taps. `Paddles.native` does the same for a driver with its own gesture parser. The approach comes from Control4-HA.
+- `extend.experience` also serves a relay without an app button. Leave `proxy` and `links` out of its `ids`.
 - Fixed `extend.scenes` failing to move a light whose scene uses an On or Off preset. It wrote the level without the preset, so the copy never matched.
 - Fixed `extend.scenes` failing to move a light that a scene dims or turns on with a color fade unlike its level fade, although the scene leaves color alone. Director overwrites that fade on every edit.
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed a keypad button ignoring its next press after a wireless keypad lost a release.
+- Fixed a keypad button ignoring its next press after a wireless keypad lost a release ([#27](https://github.com/skialpine/Control4-Extend-Template/pull/27)).
 
 ## v0.0.13 (2026-12-23)
 

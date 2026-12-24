@@ -107,6 +107,32 @@ repeats with unchanged state. After validating the source and payload, call
 Disconnect invalidates the session. Reconnect with a fresh snapshot and
 never replay old events. State updates and command replies alone fire nothing.
 
+### Lifecycle and updates
+
+`extend.foundation.install(adapter)` runs the same steps as the Finite Labs
+example drivers, in the same order. `start` must set Driver Status, which shows
+`Initializing` until then. Every property handler runs once before `start`. In a
+handler that should act only when someone changes the property, return unless
+`gInitialized` is set.
+
+A DriverCentral build also needs the `Cloud Status`, `Automatic Updates` and
+`Support Code` properties. Without a license, Driver Status says so. Supply
+`licensed(allowed)` if the adapter must also stop its connection on `false` and
+start it again on `true`.
+
+For updates from GitHub releases, set `updates` in the driver that carries the
+others, and only in an OSS build:
+
+```lua
+--#ifndef DRIVERCENTRAL
+adapter.updates = require("extend.updates").new("owner/repo", { file = "Example.c4z" })
+--#endif
+```
+
+Give that driver `Automatic Updates` and `Update Channel` properties and an
+**Update Drivers** action with the command `Update_Drivers`. It checks every 30
+minutes. Each release must attach every driver the repo builds.
+
 ### Native paddle events
 
 The standard `extend.foundation.install` restores values during initialization
@@ -118,6 +144,13 @@ one companion. Map source IDs to `Top/down`, `Top/up`, `Top/press_1` through
 table contains the assigned destination IDs. Pass only validated live input
 to `publish(session, sequence, key)`. The publisher checks the sequence itself.
 The adapter owns transport authentication, stream identity and state feedback.
+
+For a light, name its proxy: `Lighting.new(light, dims, 5001)` or
+`Paddles.new(endpoint, 5001)`. The proxy then fires its own press, release,
+single, double and triple tap events, and the driver has none. Set
+`multi_click` to `True` in driver.xml, or Composer doesn't offer the taps. A
+driver with its own gesture parser calls
+`Paddles.native(proxy):publish(role, kind, count)`.
 
 Each accepted occurrence fires immediately through the base event library.
 Use the native tap event for single, double or triple tap Programming. Director
@@ -424,6 +457,31 @@ and pending choices. The installer must select a replacement and confirm.
 Use `setup.reviewedRepair` against a fresh revision and missing list. Each
 adapter must recheck ownership and eligibility, save on the same device
 and verify persistence before reporting success.
+
+Composer can select each device as it is added, which closes the setup page.
+Run a confirmed list with `extend.batch` so it goes on in the driver. Give it
+one step per stage, such as creating every device before moving scenes. Return
+its `state()` with the catalog and in a reply for the page to read. Embed
+`batch.html` and `batch.js`, and call `watch` when the list starts and again
+when a reopened page finds one running. Show the result, then `dismiss` it.
+The list isn't saved, so after a driver restart the installer starts the
+remaining devices again.
+
+Push the state that `changed` gets to the page and pass it to the view's
+`receive`. Answers to a page that asks can arrive too late on a busy controller.
+Embed `ask.js` and make the page's requests with `createAsk`. Pass `read` for a
+request that changes nothing, so it is asked again until the controller answers.
+
+A device with a problem is left out of the later steps and the others go on.
+Pass `true` as the third value to `done` when going on would be unsafe. Wait for
+`project:afterAdd()` between adds and refresh the navigators once, in
+`finished`. A refresh after every device keeps Director too busy to answer
+Composer. Show `batchNotice` beside the start button, with the time from
+`Batch.estimate`.
+
+Name a replacement with `project.newName` until it takes over. Then give it the
+old device's name and rename that one with `project.oldName`, so an installer
+can always tell which device is the old one.
 
 Run `python3 tests/repair.py CONNECTOR.c4z COORDINATOR.c4z` with Playwright
 and Chromium to exercise both packaged pages with synthetic responses.

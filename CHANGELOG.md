@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- `foundation.install` now runs the whole lifecycle of the Finite Labs example drivers:
+  - It opens the Lua window in an OSS build. A DriverCentral build keeps it closed and starts the client, the license gate and the Support Code. The window was closed in both.
+  - Every property handler runs before `start`, and Driver Status shows `Initializing` until then. Check `gInitialized` in a handler that should act only on a change.
+  - Update settings stay the same on every item of the repo's drivers.
+- Added `extend.updates`, which updates a repo's drivers from its GitHub releases. Adapted from Control4-HA.
+- Added `extend.batch`, which adds or replaces a confirmed list of devices in the driver, so it goes on when Composer selects a new device and closes the setup page. `batch.html` and `batch.js` show its progress when the page is opened again. The approach comes from Control4-HA.
+  - A device with a problem doesn't hold up the others.
+  - `batchNotice` says how long the list takes before it starts and that Composer opens each new device. The progress shows the time left.
+- Added `ask.js`, whose `createAsk` keeps asking a busy controller for what a page reads, and says when an answer is slow. A request that changes something goes out once.
+- Added `project:afterAdd()`, the pause between adds, and the names of a replacement and the device it replaces, from Control4-HA.
+- `extend.paddles` fires the light proxy's own press, release and tap events when `Paddles.new` or `Lighting.new` names the proxy, as a native dimmer does. The driver's copies of those events are removed, so move Programming off them first. Declare `multi_click` as `True` in driver.xml, or Composer doesn't offer the taps. `Paddles.native` does the same for a driver with its own gesture parser. The approach comes from Control4-HA.
+- `extend.experience` also serves a relay without an app button. Leave `proxy` and `links` out of its `ids`.
+- Fixed `extend.scenes` failing to move a light whose scene uses an On or Off preset. It wrote the level without the preset, so the copy never matched.
+- Fixed `extend.scenes` failing to move a light that a scene dims or turns on with a color fade unlike its level fade, although the scene leaves color alone. Director overwrites that fade on every edit.
+
 ## v0.0.16 (2026-12-24)
 
 - `Binary.stream` passes a second callback to the subscription. It sends the state of a relay or contact that changes, is verified or is lost without an event ([#31](https://github.com/skialpine/Control4-Extend-Template/pull/31)).

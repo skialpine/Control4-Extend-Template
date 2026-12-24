@@ -493,7 +493,7 @@ local function sceneSettingsForComparison(expected, observed, exact)
     allColorDisabled = allColorDisabled and disabled
   end
   if allColorDisabled and cached then
-    -- Keep the existing native Off edit rule specific to a single replacement action.
+    -- An edit always overwrites the color fade of a single action that leaves color alone.
     local sourceStep, replacementStep = savedSteps[1], actualSteps[1]
     local colorRate, levelRate = tonumber(replacementStep.colorRate), tonumber(replacementStep.levelRate)
     local flash = saved.flash
@@ -501,8 +501,6 @@ local function sceneSettingsForComparison(expected, observed, exact)
       not exact
       and #savedSteps == 1
       and (flash == nil or flash == false or type(flash) == "string" and flash:lower() == "false")
-      and tonumber(sourceStep.level) == 0
-      and tonumber(replacementStep.level) == 0
       -- Director emits either 0 or the level fade for this disabled action.
       -- The template's scene reader resolves a zero color fade to the level fade.
       and (colorRate ~= nil and (colorRate == levelRate or (colorRate == 0 and levelRate and levelRate > 0)))
@@ -544,7 +542,7 @@ local function canReuseStagedSettings(expected, observed)
     not off
     or not staged
     or tonumber(off.level) ~= 0
-    or tonumber(off.levelPresetID) ~= 0
+    or not tonumber(off.levelPresetID)
     or tonumber(staged.level) ~= 100
     or tonumber(staged.levelPresetID) ~= 1
   then
@@ -660,6 +658,14 @@ local function singleElement(saved)
         end
         args[argument] = rate
       end
+    end
+    -- Composer's On and Off buttons save a preset with the level. A level written without it clears it.
+    if element.levelPresetID ~= nil then
+      local preset = tonumber(element.levelPresetID)
+      if not preset or preset < 0 or preset > 2147483647 or preset ~= math.floor(preset) then
+        return
+      end
+      args.level_preset_id = preset > 0 and preset or nil
     end
     local enabled = element.colorEnabled ~= nil and tostring(element.colorEnabled):lower()
     if enabled == "false" then

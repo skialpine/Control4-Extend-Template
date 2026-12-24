@@ -543,6 +543,90 @@ do
   T.falsy("a color without X and Y is not copied", colored("<colorEnabled>True</colorEnabled><colorHue>40</colorHue>"))
 end
 
+T.section("Editing a scene that leaves color alone overwrites its color fade at any level")
+do
+  local function lit(id, level, fade, color, enabled)
+    return (
+      "<AdvSceneMember><device_id>%d</device_id><track_color_tracking>0</track_color_tracking>"
+      .. "<track_color_x>0</track_color_x><track_color_y>0</track_color_y><all_elements><element><level>%d</level>"
+      .. "<levelRate>%d</levelRate><colorEnabled>%s</colorEnabled><colorRate>%d</colorRate></element></all_elements>"
+      .. "</AdvSceneMember>"
+    ):format(id, level, fade, enabled and "True" or "False", color)
+  end
+  for _, case in ipairs({
+    { "a dimmed light", 70, 750, 750, false, true },
+    { "a light that turns on at once", 100, 0, 0, false, true },
+    { "another color fade is still a change", 70, 750, 900, false, false },
+    { "a color fade that is used is still compared", 70, 750, 750, true, false },
+  }) do
+    local name, level, fade, color, enabled, same = unpack(case)
+    local before = read(project(sceneAgent(lit(51, level, fade, 1000, enabled))), 51)
+    local after = read(project(sceneAgent(lit(52, level, fade, color, enabled))), 52)
+    T.eq(name, migration.compare(before, after, 51, 52), same)
+  end
+end
+
+T.section("An On or Off preset is part of the edit that copies it")
+do
+  local function preset(value)
+    local member = sceneMember(51, 750):gsub("</element>", "<levelPresetID>" .. value .. "</levelPresetID></element>")
+    local plans = migration.directScenePlan(read(project(sceneAgent(member)), 51), 51)
+    return plans and plans[1].element
+  end
+  T.eq("a preset is written with its level", preset(2), { level = 80, level_rate = 750, level_preset_id = 2 })
+  T.eq("a plain level has none", preset(0), { level = 80, level_rate = 750 })
+  T.falsy("an unknown preset is not copied", preset("x"))
+
+  local originalRequest, originalTimer = C4.SendUIRequest, C4.SetTimer
+  local originalItems = C4.GetProjectItems
+  local function off(id, level, presetId)
+    return (
+      "<AdvSceneMember><device_id>%d</device_id><track_color_tracking>0</track_color_tracking>"
+      .. "<track_color_x>0</track_color_x><track_color_y>0</track_color_y><all_elements><element><level>%d</level>"
+      .. "<levelRate>750</levelRate><levelPresetID>%d</levelPresetID><colorEnabled>False</colorEnabled>"
+      .. "<colorRate>750</colorRate></element></all_elements></AdvSceneMember>"
+    ):format(id, level, presetId)
+  end
+  -- As Director answers: an edit keeps a preset only when it is sent one.
+  for _, staged in ipairs({ false, true }) do
+    local source, target = off(51, 0, 2), staged and off(52, 100, 1) or nil
+    function C4:GetProjectItems()
+      return project(sceneAgent((source or "") .. (target or "")))
+    end
+    function C4:SetTimer(_, callback)
+      callback()
+      return true
+    end
+    function C4:SendUIRequest(_, command, params)
+      if command == "GET_SCENE" then
+        return sceneXml((source or "") .. (target or ""))
+      elseif command == "ADD_MEMBERS" then
+        target = off(52, 100, 1)
+      elseif command == "EDIT_ELEMENT" then
+        target = off(52, params.level, params.level_preset_id or 0)
+      elseif params.MEMBER_ID == 51 then
+        source = nil
+      else
+        target = nil
+      end
+      return ""
+    end
+    local plans, moved = migration.directScenePlan(read(project(sceneAgent(source)), 51), 51), nil
+    if staged then
+      T.eq("an unfinished add can be continued", { migration.intactSceneStage(plans, 52) }, { true, true, true })
+    end
+    local function active()
+      return true
+    end
+    migration.moveDirectScenes(plans, 51, 52, active, staged, function() end):next(function(result)
+      moved = result.moved
+    end)
+    T.truthy(staged and "the continued light takes the Off preset" or "a light with an Off preset moves", moved)
+    T.eq("only the new light is left, with the preset", { source, target }, { nil, off(52, 0, 2) })
+  end
+  C4.GetProjectItems, C4.SendUIRequest, C4.SetTimer = originalItems, originalRequest, originalTimer
+end
+
 T.section("Scenes that can't be copied can be left to the installer")
 do
   local function agent(...)

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added `adopt = "own"` to `extend.scenes.moveDirectScenes`, so a scene move that stopped before a new light's settings were written can continue.
+- Added `adopt = "own"` to `extend.scenes.moveDirectScenes`, so a scene move that stopped before a new light's settings were written can continue ([#25](https://github.com/skialpine/Control4-Extend-Template/pull/25)).
 
 ## v0.0.12 (2026-12-23)
 

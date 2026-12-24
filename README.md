@@ -278,6 +278,8 @@ to a load group or has settings it can't copy. Check the `read` result to tell
 these apart. `moveDirectScenes` adds the replacement to every
 scene, checks each against the scene agent, and only then removes the original.
 If a check fails before that, it takes the replacement out again.
+A controller can stop partway through. Call it again with the same plans to
+continue, and pass `"own"` as `adopt` if your driver created the replacement.
 
 `extend.programming` lists the Programming that still has to move. Drivers can
 read Programming but can't change it, so the installer moves each script in

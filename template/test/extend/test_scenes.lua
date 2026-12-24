@@ -623,6 +623,12 @@ do
   T.eq("the journal can identify and carry forward a staged addition", { intact, hasAddition }, { true, true })
   T.truthy("a prior matching addition can be reused", transfer(true))
   T.eq("a recovered addition is not added twice", calls, { "checkpoint", "DELETE_MEMBER" })
+  local default = sceneMember(52, 750):gsub("<level>80", "<level>100")
+  source, target, calls = sceneMember(51, 750), default, {}
+  T.falsy("an addition without the saved settings is not taken over", transfer(true))
+  T.eq("and causes no writes", { calls, source ~= nil, target }, { {}, true, default })
+  T.truthy("a caller that created the replacement finishes its own addition", transfer("own"))
+  T.eq("its settings are verified before the original goes", calls, { "EDIT_ELEMENT", "checkpoint", "DELETE_MEMBER" })
   C4.GetProjectItems, C4.SendUIRequest, C4.SetTimer = originalItems, originalRequest, originalTimer
 end
 

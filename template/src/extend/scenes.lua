@@ -1029,7 +1029,11 @@ local function transferScene(run, index, plan)
     traceScene("transfer preflight", index, plan, current, new, "replacement already verified")
     return
   end
-  if run.adopt and addedOnly(plan, current, new) and canReuseStagedSettings(plan.saved, current[new]) then
+  if
+    run.adopt
+    and addedOnly(plan, current, new)
+    and (run.adopt == "own" or canReuseStagedSettings(plan.saved, current[new]))
+  then
     if run.tracing then
       pcall(log.trace, log, "Scene %d reusing the staged replacement", run.order[plan])
     end
@@ -1141,7 +1145,7 @@ local function failMove(run, problem)
   return cleanup:next(function()
     if run.active() then
       local intact, added, compatible = M.intactSceneStage(run.plans, run.destination)
-      failure.originalScenesVerified = intact and (not added or run.adopt and compatible)
+      failure.originalScenesVerified = intact and (not added or run.adopt == "own" or run.adopt and compatible)
       failure.stagedAddition = failure.originalScenesVerified and added
       pcall(
         log.trace,
@@ -1154,6 +1158,9 @@ local function failMove(run, problem)
   end)
 end
 
+-- `adopt` continues an earlier move that stopped after adding the replacement to a scene. True takes
+-- over an addition that has the original's settings or can only be Director's default. "own" takes over
+-- any, for a caller that created the replacement: Director adds a member before its settings are written.
 function M.moveDirectScenes(plans, source, destination, active, adopt, beforeRemoval, mayRemove)
   local agent = GetAgentId(AGENT)
   local chain = deferred.new()

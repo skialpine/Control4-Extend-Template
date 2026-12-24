@@ -16,13 +16,13 @@ end)
 assert(result == 14)
 
 -- The next add waits, so Director can keep up.
-local waited
-project:afterAdd():next(function()
-  waited = true
-end)
-assert(not waited)
-ShimFireTimers("Companions.Spacing")
-assert(waited)
+local originalDelay, waited = delay, nil
+function delay(ms)
+  waited = ms
+  return "paused"
+end
+assert(project:afterAdd() == "paused" and waited == 5000)
+delay = originalDelay
 
 -- A replacement is named as one until it takes over. Then the old device says which one it is.
 local long = ("x"):rep(128)

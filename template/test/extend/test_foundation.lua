@@ -20,7 +20,7 @@ require("lib.events").restoreEvents = function()
   run[#run + 1] = "events"
 end
 local sent, saw = {}, nil
-Properties["Automatic Updates"] = "On"
+Properties["Automatic Updates"], Properties["Update Channel"] = "On", "Production"
 Properties["Example"] = "saved"
 function OPC.Example(value)
   saw = value
@@ -62,6 +62,8 @@ OnPropertyChanged("Automatic Updates")
 assert(#sent == 1 and sent[1] == "900SET_UPDATE_SETTINGAutomatic Updates=On", sent[1])
 EC.SET_UPDATE_SETTING({ Name = "Automatic Updates", Value = "Off" })
 assert(Properties["Automatic Updates"] == "Off" and #sent == 1)
+OnPropertyChanged("Update Channel")
+assert(#sent == 2 and sent[2] == "900SET_UPDATE_SETTINGUpdate Channel=Production", sent[2])
 
 OnDriverDestroyed()
 assert(not log:isEnabled() and table.concat(run, ",") == "values,init,events,start,updates,destroy")
@@ -75,11 +77,12 @@ local file = assert(io.open("src/extend/foundation.lua"))
 local source = file:read("*a"):gsub("%-%-#ifndef DRIVERCENTRAL.-%-%-#endif", "")
 file:close()
 local gate, code
+local clients = 0
 package.loaded["lib.drivercentral"] = {
   UNLICENSED_STATUS = "No active license",
   startClient = function()
     assert(OnDriverLateInit)
-    allowed = "client"
+    clients = clients + 1
   end,
   startGate = function(_, changed)
     gate = changed
@@ -103,12 +106,17 @@ licensed.install({
   destroy = function() end,
 })
 OnDriverInit()
-assert(allowed == false)
+assert(allowed == false and clients == 1)
 OnDriverLateInit()
 gate(false)
 assert(status() == "No active license")
 gate(true)
 assert(status() == "Connected" and started == 1)
+-- A status the adapter set while unlicensed is newer than the saved one.
+gate(false)
+UpdateProperty("Driver Status", "Waiting for connector")
+gate(true)
+assert(status() == "Waiting for connector")
 Properties["Support Code"] = "123"
 OnPropertyChanged("Support Code")
 assert(code == "123")

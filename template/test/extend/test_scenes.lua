@@ -564,6 +564,25 @@ do
     local after = read(project(sceneAgent(lit(52, level, fade, color, enabled))), 52)
     T.eq(name, migration.compare(before, after, 51, 52), same)
   end
+  local function scene(id, members)
+    return read(project(sceneAgent(members)), id)
+  end
+  T.falsy(
+    "another light's color fade is still compared",
+    migration.compare(
+      scene(51, lit(51, 70, 750, 1000) .. lit(60, 70, 750, 1000)),
+      scene(52, lit(52, 70, 750, 750) .. lit(60, 70, 750, 750)),
+      51,
+      52
+    )
+  )
+  local function flashing(...)
+    return (lit(...):gsub("<all_elements>", "<flash>True</flash><all_elements>"))
+  end
+  T.falsy(
+    "a flashing light's color fade is still compared",
+    migration.compare(scene(51, flashing(51, 70, 750, 1000)), scene(52, flashing(52, 70, 750, 750)), 51, 52)
+  )
 end
 
 T.section("An On or Off preset is part of the edit that copies it")
@@ -588,8 +607,9 @@ do
     ):format(id, level, presetId)
   end
   -- As Director answers: an edit keeps a preset only when it is sent one.
-  for _, staged in ipairs({ false, true }) do
-    local source, target = off(51, 0, 2), staged and off(52, 100, 1) or nil
+  for _, case in ipairs({ { 0, 2, false }, { 0, 2, true }, { 100, 0, false } }) do
+    local level, presetId, staged = unpack(case)
+    local source, target = off(51, level, presetId), staged and off(52, 100, 1) or nil
     function C4:GetProjectItems()
       return project(sceneAgent((source or "") .. (target or "")))
     end
@@ -621,8 +641,9 @@ do
     migration.moveDirectScenes(plans, 51, 52, active, staged, function() end):next(function(result)
       moved = result.moved
     end)
-    T.truthy(staged and "the continued light takes the Off preset" or "a light with an Off preset moves", moved)
-    T.eq("only the new light is left, with the preset", { source, target }, { nil, off(52, 0, 2) })
+    local name = ("level %d with preset %d%s"):format(level, presetId, staged and ", continued" or "")
+    T.truthy(name .. " moves", moved)
+    T.eq(name .. " is left on the new light only", { source, target }, { nil, off(52, level, presetId) })
   end
   C4.GetProjectItems, C4.SendUIRequest, C4.SetTimer = originalItems, originalRequest, originalTimer
 end

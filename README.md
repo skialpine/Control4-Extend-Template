@@ -17,7 +17,7 @@ We tested the template with Copier 9.19.1 and
 Start in a clean project already rendered with that base.
 
 ```sh
-uvx copier copy --vcs-ref v0.0.16 https://github.com/skialpine/Control4-Extend-Template.git .
+uvx copier copy --vcs-ref v0.0.17 https://github.com/skialpine/Control4-Extend-Template.git .
 ```
 
 Select buttons for paddle events and lighting, indicators for LED settings,
@@ -30,7 +30,7 @@ To update an existing installation to this version, use its own answers
 file. Review the diff before committing.
 
 ```sh
-uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.16
+uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.17
 ```
 
 ## Test the template
@@ -150,7 +150,8 @@ For a light, name its proxy: `Lighting.new(light, dims, 5001)` or
 single, double and triple tap events, and the driver has none. Set
 `multi_click` to `True` in driver.xml, or Composer doesn't offer the taps. A
 driver with its own gesture parser calls
-`Paddles.native(proxy):publish(role, kind, count)`.
+`Paddles.native(proxy):publish(role, kind, count)`. `kind` is `press` with a
+count of 1 to 3, `hold_start` or `release`. Anything else returns false.
 
 Each accepted occurrence fires immediately through the base event library.
 Use the native tap event for single, double or triple tap Programming. Director

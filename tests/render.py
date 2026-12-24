@@ -188,7 +188,7 @@ with TemporaryDirectory() as tmp:
             assert Path("LICENSE") in original
         modules = required + [module for name in manifest if choices[name] for module in manifest[name]]
         expected = {Path("test/extend/contracts.lua"), Path("test/extend.test.mjs"),
-                    Path("resources/extend/notices.mk")}
+                    Path("resources/extend/notices.mk"), Path("resources/extend/agents.md")}
         expected.update(Path("src/extend") / f"picker.{suffix}" for suffix in ("css", "js", "html"))
         expected.update(Path("src/extend") / f"batch.{suffix}" for suffix in ("js", "html"))
         expected.add(Path("src/extend/ask.js"))

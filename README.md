@@ -186,6 +186,20 @@ require("extend.foundation").install({
   the hold time through `extend.button_events`.
 - Call `release()` when the source is lost, so a linked light stops ramping.
 
+A dimmer or switch can control other lights with its paddles, like a keypad. Use
+`extend.paddle_links` with `Lighting.new`, and declare the two connections in
+driver.xml as consumers of class `BUTTON_LINK`:
+
+```lua
+companion.links = require("extend.paddle_links").new({ top = 203, bottom = 204 }, 290)
+```
+
+After `publish` accepts an event, pass the same key to
+`companion:buttonAction(key)`. Each press sends `DO_PUSH`, then `DO_CLICK` when
+let go, or `DO_RELEASE` if it was held longer than 290 ms. Taps only run
+Programming. Call `companion:disconnect()` when the source is lost, so a linked
+light stops ramping.
+
 ### Button lights
 
 Enable `buttons` for `extend.link_lights` and `extend.keypad_lights`. The first

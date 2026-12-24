@@ -1,6 +1,6 @@
 {
   "required": ["foundation", "updates", "credentials", "certificate", "project", "catalog", "performance", "source", "setup", "batch", "endpoint", "retry", "frames", "settle", "publisher", "subscription", "exports", "codec", "programming", "scenes"],
-  "buttons": ["buttons", "button_events", "button_links", "link_lights", "keypad_lights", "paddles", "lighting"],
+  "buttons": ["buttons", "button_events", "button_links", "paddle_links", "link_lights", "keypad_lights", "paddles", "lighting"],
   "indicators": ["indicators"],
   "binary": ["binary", "relay", "experience"]
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `extend.paddle_links`, so a dimmer or switch can control other lights with its paddles through button connections, like a keypad. Set `links` on the companion from `Lighting.new`, and pass each accepted event to its `buttonAction`.
+
 ## v0.0.17 (2026-12-24)
 
 - `foundation.install` now runs the whole lifecycle of the Finite Labs example drivers ([#33](https://github.com/skialpine/Control4-Extend-Template/pull/33)):

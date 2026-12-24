@@ -17,6 +17,8 @@ _exclude:
   - "{% if not buttons %}test/extend/test_button_events.lua{% endif %}"
   - "{% if not buttons %}src/extend/button_links.lua{% endif %}"
   - "{% if not buttons %}test/extend/test_button_links.lua{% endif %}"
+  - "{% if not buttons %}src/extend/paddle_links.lua{% endif %}"
+  - "{% if not buttons %}test/extend/test_paddle_links.lua{% endif %}"
   - "{% if not buttons %}src/extend/link_lights.lua{% endif %}"
   - "{% if not buttons %}test/extend/test_link_lights.lua{% endif %}"
   - "{% if not buttons %}src/extend/keypad_lights.lua{% endif %}"

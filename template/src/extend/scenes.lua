@@ -631,9 +631,24 @@ local function sameMembers(before, after, moves, approved, scenes, describe)
   return true
 end
 
+local function isTrue(value)
+  return tostring(value):lower() == "true"
+end
+
+-- Director's scene commands can't write these, so a copy would never match.
+local function hasOtherSettings(member, element)
+  return isTrue(member.flash)
+    or isTrue(member.ignore_ramp)
+    or (tonumber(element.delay) or 0) ~= 0
+    or element.levelEnabled ~= nil and not isTrue(element.levelEnabled)
+end
+
 local function singleElement(saved)
   local member = type(saved) == "string" and codec.storedObject(saved)
   local element = Select(member, "all_elements", "element")
+  if type(element) == "table" and hasOtherSettings(member, element) then
+    return
+  end
   local level = type(element) == "table" and tonumber(element.level)
   if level and level >= 0 and level <= 100 and level == math.floor(level) then
     local args = { level = level }
@@ -661,8 +676,10 @@ local function singleElement(saved)
   end
 end
 
-function M.directScenePlan(snapshot, proxy, approvedMoves)
-  if not M.complete(snapshot) or next(snapshot.groups) then
+-- Returns nil unless every scene of the light can be moved. With `partial`, it plans the scenes that
+-- can be moved and leaves the others, and any load group, to the caller.
+function M.directScenePlan(snapshot, proxy, approvedMoves, partial)
+  if not M.complete(snapshot) or not partial and next(snapshot.groups) then
     return
   end
   -- A fresh read has numeric keys and a saved one has strings.
@@ -674,25 +691,29 @@ function M.directScenePlan(snapshot, proxy, approvedMoves)
   end
   local plans = {}
   for member in pairs(snapshot.scenes) do
-    if member ~= old then
+    if member ~= old and not partial then
       return
     end
   end
   for id, reference in pairs(references) do
     local members = snapshot.members.scenes[id]
     local element = singleElement(reference.saved)
-    if not members or members[old] ~= reference.saved or not element then
+    if members and members[old] == reference.saved and element then
+      plans[#plans + 1] = {
+        id = reference.id,
+        name = reference.name,
+        original = old,
+        saved = reference.saved,
+        element = element,
+        members = members,
+        approvedMoves = approvedMoves,
+      }
+    elseif not partial then
       return
     end
-    plans[#plans + 1] = {
-      id = reference.id,
-      name = reference.name,
-      original = old,
-      saved = reference.saved,
-      element = element,
-      members = members,
-      approvedMoves = approvedMoves,
-    }
+  end
+  if #plans == 0 then
+    return
   end
   table.sort(plans, function(a, b)
     return a.id < b.id

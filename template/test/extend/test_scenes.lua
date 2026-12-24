@@ -543,6 +543,40 @@ do
   T.falsy("a color without X and Y is not copied", colored("<colorEnabled>True</colorEnabled><colorHue>40</colorHue>"))
 end
 
+T.section("Scenes that can't be copied can be left to the installer")
+do
+  local function agent(...)
+    local scenes = {}
+    for id, member in ipairs({ ... }) do
+      scenes[id] = sceneXml(member):gsub("<scene_id>0", "<scene_id>" .. id):gsub("Outside", "Scene " .. id)
+    end
+    local state = "<State><all_scenes>" .. table.concat(scenes) .. "</all_scenes></State>"
+    return item(30, "control4_agent_adv_lighting.c4i", "Advanced Lighting", state)
+  end
+  local plain = sceneMember(51, 750)
+  local others = {
+    ["flash"] = plain:gsub("<ignore_ramp>", "<flash>True</flash><ignore_ramp>"),
+    ["an ignored ramp"] = plain:gsub("<ignore_ramp>False", "<ignore_ramp>True"),
+    ["a delay"] = plain:gsub("</element>", "<delay>500</delay></element>"),
+    ["no level"] = plain:gsub("</element>", "<levelEnabled>False</levelEnabled></element>"),
+  }
+  for name, member in pairs(others) do
+    local saved = read(project(agent(plain, member)), 51)
+    T.falsy("a scene with " .. name .. " is not copied", migration.directScenePlan(saved, 51))
+    local plans = migration.directScenePlan(saved, 51, nil, true)
+    T.eq("the other scene still can be, beside " .. name, { #plans, plans[1].id }, { 1, 1 })
+  end
+  local alone = read(project(agent(others.flash)), 51)
+  T.falsy("nothing to move is no plan", migration.directScenePlan(alone, 51, nil, true))
+  local usual = plain:gsub("</element>", "<delay>0</delay><levelEnabled>True</levelEnabled></element>")
+  T.truthy("the usual settings are copied", migration.directScenePlan(read(project(agent(usual)), 51), 51))
+  local grouped = read(project(agent(plain)), 51)
+  grouped.groups = { [51] = { [7] = { id = 7, name = "Porch" } } }
+  grouped.scenes[52] = {}
+  T.falsy("a load group stops a full move", migration.directScenePlan(grouped, 51))
+  T.eq("but not a partial one", #migration.directScenePlan(grouped, 51, nil, true), 1)
+end
+
 T.section("Direct scene transfer verifies settings before removing the original member")
 do
   local plans = migration.directScenePlan(checkpoint, 51)

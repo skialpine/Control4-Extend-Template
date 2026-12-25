@@ -131,7 +131,24 @@ adapter.updates = require("extend.updates").new("owner/repo", { file = "Example.
 
 Give that driver `Automatic Updates` and `Update Channel` properties and an
 **Update Drivers** action with the command `Update_Drivers`. It checks every 30
-minutes. Each release must attach every driver the repo builds.
+minutes. A release needs to attach only that driver: when the new version
+starts, its `lib.embedded` `install()` updates the others from the copies it
+carries.
+
+To leave the carried drivers off the release page and out of the ZIP, do this in
+two releases:
+
+1. Release an updater that asks only for the carrying driver: `extend.updates`
+   from v0.0.20, or the same change in the project's own updater. Earlier ones
+   refuse a release that lacks the file of any installed driver. Use each channel
+   you publish: a pre-release doesn't reach copies on **Production**.
+1. Give installed copies time to update, then add
+   `include resources/extend/connector-only.mk` to `Makefile.local`. The carried
+   drivers are still built. Checks that read them from `dist/<build>/c4z` must
+   read `dist/<build>/carried` instead.
+
+A project that misses the first release needs the carrying driver loaded by hand
+once.
 
 ### Native paddle events
 

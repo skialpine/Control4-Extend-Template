@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `extend.keypad_lights` can also show and give back the button lights of an older dimmer or switch. Pass its physical driver's ID and `"TOP"` or `"BOTTOM"`. A color left out of the value is the button's own, so `extend.link_lights` can be used without colors.
+- Fixed `extend.keypad_lights` saving a borrowed color as the button's own when a button was given back and shown again at once.
+
 ## v0.0.18 (2026-12-24)
 
 - Added `extend.paddle_links`, so a dimmer or switch can control other lights with its paddles through button connections, like a keypad. Set `links` on the companion from `Lighting.new`, and pass each accepted event to its `buttonAction` ([#35](https://github.com/skialpine/Control4-Extend-Template/pull/35)).

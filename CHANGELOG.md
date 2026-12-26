@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.0.20 (2026-12-25)
 
 - `extend.updates` asks a release only for the driver that carries the others, so a release page can list that one driver. The others are updated from the copies it carries when it starts, with `lib.embedded`. It used to refuse the whole update when a release lacked the file of any installed driver ([#39](https://github.com/skialpine/Control4-Extend-Template/pull/39)).
 - Added `resources/extend/connector-only.mk`. Include it from `Makefile.local` to leave the carried drivers off the release page and out of the ZIP. Publish a release with the change above first, or installed copies can't update ([#39](https://github.com/skialpine/Control4-Extend-Template/pull/39)).

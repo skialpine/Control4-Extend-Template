@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added `extend.observed_keypad`, which finds the keypads of any brand that use Control4's keypad proxy, with their buttons and event IDs.
+- Added `extend.observed_keypad`, which finds the keypads of any brand that use Control4's keypad proxy, with their buttons and event IDs. An incomplete answer from a keypad gives no buttons.
 - `extend.keypad_lights` borrows the button lights of those keypads too. Pass `true` as the last argument of `show`.
 - `extend.button_links` and `extend.link_lights` can remove a link.
 

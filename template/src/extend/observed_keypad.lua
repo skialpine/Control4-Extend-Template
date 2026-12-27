@@ -8,26 +8,28 @@ local function color(value)
 end
 
 -- The buttons from top to bottom. A button's ID is its top slot, counting from 0. A color is nil when the
--- keypad has none.
+-- keypad has none. An incomplete answer gives no buttons, since a missing one would look removed.
 function Keypads.buttons(proxy)
   local ok, answer = pcall(SendUIRequest, proxy, "GET_PROPERTIES", {})
   local buttons = {}
-  for info in tostring(ok and answer):gmatch("<KEYPAD_BUTTON_INFO>(.-)</KEYPAD_BUTTON_INFO>") do
+  local list = tostring(ok and answer):match("<BUTTON_LIST_INFO>(.-)</BUTTON_LIST_INFO>") or ""
+  for info in list:gmatch("<KEYPAD_BUTTON_INFO>(.-)</KEYPAD_BUTTON_INFO>") do
     local function field(name)
       return info:match("<" .. name .. ">([^<]*)</" .. name .. ">")
     end
-    local id = tonumber(field("BUTTON_ID"))
-    if id then
-      buttons[#buttons + 1] = {
-        id = id,
-        name = XMLDecode(field("NAME") or ""),
-        slots = tonumber(field("SLOTS")) or 1,
-        on = color(field("ON_COLOR")),
-        off = color(field("OFF_COLOR")),
-        current = color(field("CURRENT_COLOR")),
-        behavior = field("LED_BEHAVIOR"),
-      }
+    local id, slots = tonumber(field("BUTTON_ID")), tonumber(field("SLOTS"))
+    if not id or not slots then
+      return {}
     end
+    buttons[#buttons + 1] = {
+      id = id,
+      name = XMLDecode(field("NAME") or ""),
+      slots = slots,
+      on = color(field("ON_COLOR")),
+      off = color(field("OFF_COLOR")),
+      current = color(field("CURRENT_COLOR")),
+      behavior = field("LED_BEHAVIOR"),
+    }
   end
   table.sort(buttons, function(a, b)
     return a.id < b.id

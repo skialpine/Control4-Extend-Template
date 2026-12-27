@@ -14,8 +14,10 @@ function Lighting.proxy(transport, options)
   function adapter:refresh()
     return transport:readState()
   end
+  -- The library reads a result as the level or color where the light rests. A transport says only whether
+  -- it sent the command, which would stop the library with an error.
   function adapter:send(command)
-    return transport:send(command)
+    transport:send(command)
   end
   function adapter:show() end
   return Light.new(adapter, options)
@@ -69,12 +71,18 @@ function Lighting.new(light, dims, proxy)
   }, Lighting)
 end
 
-function Lighting:connect(target)
+-- `shows` is for a light with color: `color`, and `cct` with its range as { minK, maxK }. `fade` is for
+-- one that differs from the Light library's default. Leave it out for a light with brightness alone.
+function Lighting:connect(target, shows)
   local session = self.endpoint:select(target)
+  shows = shows or {}
+  self.shows = { color = shows.color == true, cct = shows.cct }
   self.light:declare({
     dims = self.dims,
-    color = false,
+    color = self.shows.color,
+    cct = self.shows.cct,
     levelSteps = self.dims and 100 or 1,
+    fade = shows.fade,
     -- A live level is the current position, including while a ramp runs.
     feedback = { shows = "position", refresh = true },
   })
@@ -98,12 +106,18 @@ end
 
 -- The base Light library owns presets, transitions and stop estimation.
 -- Only translate its output intent. Leave observed state untouched.
+-- The change has `percent`, `color` or both, which start together and take `ms`.
 function Lighting:command(session, cmd, send)
-  if session ~= self.endpoint.session or not cmd.setsLevel then
+  local color = cmd.setsColor and self.shows and (self.shows.color or self.shows.cct) and cmd.color or nil
+  if session ~= self.endpoint.session or not (cmd.setsLevel or color) then
     return false
   end
   if cmd.kind == "stop" then
     return self.dims and self.endpoint:request(send, { stop = true })
+  end
+  local ms = self.dims and cmd.transitionMs or 0
+  if not cmd.setsLevel then
+    return self.endpoint:request(send, { color = color, ms = ms })
   end
   local level = cmd.on and 100 or 0
   if cmd.on and self.dims then
@@ -112,11 +126,13 @@ function Lighting:command(session, cmd, send)
       return false
     end
   end
-  return self.endpoint:request(send, { percent = level, ms = self.dims and cmd.transitionMs or 0 })
+  -- A light that goes off keeps its color.
+  return self.endpoint:request(send, { percent = level, color = cmd.on and color or nil, ms = ms })
 end
 
--- A baseline can carry an unknown level. Never infer a button from state.
-function Lighting:feedback(session, sequence, percent, final)
+-- A baseline can carry an unknown level. Never infer a button from state. `color` is the light's own,
+-- as extend.observed_light reads it, and is reported with a known level.
+function Lighting:feedback(session, sequence, percent, final, color)
   if
     percent ~= nil
     and (
@@ -134,6 +150,7 @@ function Lighting:feedback(session, sequence, percent, final)
   end
   if percent ~= nil then
     local report = Lighting.report(percent > 0, self.dims, percent, 100)
+    report.color = color
     if final then
       report.kind = "final"
     end

@@ -84,3 +84,22 @@ assert(owner.indicate("pad", 1, "on") and lit == "1on")
 assert(not owner.indicate("pad", 9, "on") and not owner.indicate("lamp", 1, "on"))
 owner.close()
 assert(not owner.indicate("pad", 1, "off") and lit == "9on")
+
+-- A reading can have a second part, such as a light's color. It goes wherever the reading does.
+local both = {}
+local lamp = Exports.new({
+  lamp = {
+    name = "Lamp",
+    origin = "local",
+    watch = function()
+      return function() end, function()
+        return 40, "red"
+      end
+    end,
+  },
+}):open({ lamp = true })
+assert(lamp.subscribe("lamp", function(kind, value, detail)
+  both[#both + 1] = kind .. " " .. value .. " " .. detail
+end))
+assert(lamp.refresh("lamp") and not lamp.command("lamp", 1))
+assert(table.concat(both, ",") == "snapshot 40 red,readback 40 red,denied 40 red")

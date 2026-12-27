@@ -30,10 +30,10 @@ def files(folder):
             for p in folder.rglob("*") if p.is_file() and ".git" not in p.relative_to(folder).parts}
 
 
-PIN = "b0b76fa960765e104da175fe698c6a0848b0b0d8"  # Finite Labs v0.10.28
+PIN = "32dc30e361657b08c4da09d36cd68bbfb91210bd"  # Finite Labs v0.10.30
 
 
-def copy_base(dest, revision, embedded="", modules="light ui"):
+def copy_base(dest, revision, embedded="", modules="light ui blind"):
     subprocess.run(["uvx", "copier", "copy", "--quiet", "--trust", "--defaults",
                     "--vcs-ref", revision, "-d", "project_name=example-extension",
                     "-d", "github_org=example", "-d", "repo_visibility=private",
@@ -168,7 +168,7 @@ with TemporaryDirectory() as tmp:
         dest = tmp / ("render-" + "-".join(map(str, flags)))
         dest.mkdir()
         base = dest / ".copier-answers.yml"
-        base_modules = "light ui" if choices["buttons"] else "ui"
+        base_modules = " ".join(["ui"] + ["light"] * choices["buttons"] + ["blind"] * choices["motion"])
         if args.base:
             embedded = ""
             if args.packages and {k for k, v in choices.items() if v} == set(profiles.get("c4", ())):
@@ -193,6 +193,9 @@ with TemporaryDirectory() as tmp:
         expected.update(Path("src/extend") / f"picker.{suffix}" for suffix in ("css", "js", "html"))
         expected.update(Path("src/extend") / f"batch.{suffix}" for suffix in ("js", "html"))
         expected.add(Path("src/extend/ask.js"))
+        if choices["motion"]:
+            for name in ("fan-connections.xml", "blind-step-connection.xml", "blind_step.lua"):
+                expected.add(Path("src/extend") / name)
         for module in modules:
             expected.add(Path("src/extend") / f"{module}.lua")
             expected.add(Path("test/extend") / f"test_{module}.lua")
@@ -205,8 +208,10 @@ with TemporaryDirectory() as tmp:
             subprocess.run(runner, cwd=dest, check=True)
             if not choices["binary"] and not choices["indicators"]:
                 # Reproduce an omitted base library in the disposable render.
-                missing = "light" if choices["buttons"] else "ui"
+                missing = "light" if choices["buttons"] else "blind" if choices["motion"] else "ui"
                 library = dest / "src/lib" / missing
+                if missing == "blind":
+                    library = library.with_suffix(".lua")
                 hidden = dest / "omitted"
                 library.rename(hidden)
                 result = subprocess.run(runner, cwd=dest, capture_output=True, text=True)

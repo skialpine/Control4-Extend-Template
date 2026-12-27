@@ -15,7 +15,7 @@ buttons, also select `light`, even for gestures alone. If a module is missing,
 update the base with Copier first. Keep the other modules your project uses.
 
 We tested the template with Copier 9.19.1 and
-[Finite Labs v0.10.28](https://github.com/finitelabs/control4-driver-template/tree/v0.10.28).
+[Finite Labs v0.10.30](https://github.com/finitelabs/control4-driver-template/tree/v0.10.30).
 Start in a clean project already rendered with that base.
 
 ```sh
@@ -44,8 +44,8 @@ In a rendered project, the base `make test` target runs the shared fixtures
 through `test/extend.test.mjs` in an isolated Lua environment per file.
 
 Pass `--base PATH` to `python3 tests/render.py` with a trusted Finite Labs
-template checkout containing [Finite Labs v0.10.28](https://github.com/finitelabs/control4-driver-template/tree/v0.10.28).
-Fetch the tag with `git fetch upstream tag v0.10.28` if needed.
+template checkout containing [Finite Labs v0.10.30](https://github.com/finitelabs/control4-driver-template/tree/v0.10.30).
+Fetch the tag with `git fetch upstream tag v0.10.30` if needed.
 The checks verify that the base files stay unchanged
 and run the synthetic paddle example with the native event library. The example
 uses a Lua shim and does not connect to a controller. The base checkout also
@@ -108,6 +108,30 @@ repeats with unchanged state. After validating the source and payload, call
 `publish(session, sequence, key)` directly. It consumes the sequence once.
 Disconnect invalidates the session. Reconnect with a fresh snapshot and
 never replay old events. State updates and command replies alone fire nothing.
+
+### Blinds, fans and color lights
+
+Answer yes to **Include blinds and fans?** for `extend.fan`, `extend.blind` and
+the modules that read them in a project. The `blind` base module is required.
+
+`Fan.new(5001, side)` and `Blind.new(5001, side)` run the Control4 side. The
+project supplies `side`, which gives the current state and sends requests. The
+comments at the top of `src/extend/fan.lua` and `src/extend/blind.lua` list its
+functions. Call `bind(install)` once and `Blind:start()` in `start`. Report each
+new state with `Fan:publish(state, previous)` or
+`Blind:publish(state, previous, source, answer)`, and `nil` when the connection
+is lost. `source` names the original, so a blind notices when it changes. Embed
+`fan-connections.xml` or `blind-step-connection.xml` in driver.xml for the
+button links. A fan's number of speeds comes only from driver.xml, so make a
+package for each number.
+
+To share originals of any brand with another driver, `extend.observed_motion`
+and `extend.observed_light` find, watch and command them, and
+`extend.state_stream` carries a blind's or fan's state and requests over an
+ordered connection.
+
+For a light with color, pass `color` and `cct` to `Lighting:connect`. Commands
+then have a `color`, and `feedback` takes the color it reports.
 
 ### Lifecycle and updates
 

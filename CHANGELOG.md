@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added `extend.observed_keypad`, which finds the keypads of any brand that use Control4's keypad proxy, with their buttons and event IDs.
+- `extend.keypad_lights` borrows the button lights of those keypads too. Pass `true` as the last argument of `show`.
+- `extend.button_links` and `extend.link_lights` can remove a link.
+
 ## v0.0.23 (2026-12-26)
 
 - `extend.fan` can turn a fan on at its preset speed. Pass `startsAtPreset` in the options ([#46](https://github.com/skialpine/Control4-Extend-Template/pull/46)).

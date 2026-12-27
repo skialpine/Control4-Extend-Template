@@ -42,6 +42,10 @@ function Lights:add(id, settings)
   end
 end
 
+function Lights:remove(id)
+  self.links[id], RFP[id], OBC[id] = nil, nil, nil
+end
+
 -- Call this once from OnDriverLateInit. Director does not announce the
 -- connections it restores.
 function Lights:start()

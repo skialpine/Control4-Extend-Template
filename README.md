@@ -270,6 +270,9 @@ end)
 - `borrowed.show(keypad, button, light)` saves the keypad's own settings before
   its first change and returns false if it can't read them. The keypad's own
   links cannot change the light until `restore(keypad, button)`.
+- A keypad on Control4's keypad proxy works too: call
+  `borrowed.show(proxy, button, light, true)` with a button ID from
+  `extend.observed_keypad`, which also gives each button's name and event IDs.
 - Call `borrowed.release(keypad, ms)` when the connection is lost. It gives back
   what is not shown again in time. Call `borrowed.release(nil, ms)` in `start`
   and `borrowed.stop()` in `destroy`, so no keypad is left changed.

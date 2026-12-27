@@ -31,6 +31,19 @@ _exclude:
   - "{% if not buttons %}test/extend/test_paddles.lua{% endif %}"
   - "{% if not buttons %}src/extend/lighting.lua{% endif %}"
   - "{% if not buttons %}test/extend/test_lighting.lua{% endif %}"
+  - "{% if not buttons %}src/extend/observed_light.lua{% endif %}"
+  - "{% if not buttons %}test/extend/test_observed_light.lua{% endif %}"
+  - "{% if not motion %}src/extend/fan.lua{% endif %}"
+  - "{% if not motion %}test/extend/test_fan.lua{% endif %}"
+  - "{% if not motion %}src/extend/blind.lua{% endif %}"
+  - "{% if not motion %}test/extend/test_blind.lua{% endif %}"
+  - "{% if not motion %}src/extend/observed_motion.lua{% endif %}"
+  - "{% if not motion %}test/extend/test_observed_motion.lua{% endif %}"
+  - "{% if not motion %}src/extend/state_stream.lua{% endif %}"
+  - "{% if not motion %}test/extend/test_state_stream.lua{% endif %}"
+  - "{% if not motion %}src/extend/fan-connections.xml{% endif %}"
+  - "{% if not motion %}src/extend/blind-step-connection.xml{% endif %}"
+  - "{% if not motion %}src/extend/blind_step.lua{% endif %}"
   - "{% if not binary %}src/extend/experience.lua{% endif %}"
   - "{% if not binary %}test/extend/test_experience.lua{% endif %}"
   - "{% if not binary %}src/extend/relay.lua{% endif %}"
@@ -42,3 +55,8 @@ binary:
   type: bool
   default: false
   help: Include native relay and contact feedback?
+
+motion:
+  type: bool
+  default: false
+  help: Include blinds and fans? Requires the base blind module.

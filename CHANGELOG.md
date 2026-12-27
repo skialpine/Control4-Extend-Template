@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added blinds and fans. Copier asks **Include blinds and fans?** (`motion`), which needs the `blind` base module:
+  - `extend.fan` and `extend.blind` run the Control4 side of a fan or blind. The project supplies its state and sends its requests. `fan-connections.xml` and `blind-step-connection.xml` hold the button links. The fan and the one-button blind come from Control4-Extend-HA.
+  - `extend.observed_motion` finds the blinds and fans of any brand in a project, reports their state and commands them.
+  - `extend.state_stream` carries such a state and its requests between two drivers over an ordered connection.
+- Added `extend.observed_light`, which reads and commands a light of any brand, with its color.
+- `extend.lighting` takes the color and white range of a light in `connect`, and sends and reports its color.
+- `extend.source` can visit every device of some proxies with `Source.each`.
+- Fixed `extend.lighting` stopping the light library with an error when a transport's `send` returned `true`. From its first command on, that light no longer showed what the original reported, until the driver restarted.
+
 ## v0.0.20 (2026-12-25)
 
 - `extend.updates` asks a release only for the driver that carries the others, so a release page can list that one driver. The others are updated from the copies it carries when it starts, with `lib.embedded`. It used to refuse the whole update when a release lacked the file of any installed driver ([#39](https://github.com/skialpine/Control4-Extend-Template/pull/39)).

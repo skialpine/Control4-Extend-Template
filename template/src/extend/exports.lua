@@ -69,11 +69,11 @@ function Exports:open(approved, controls)
       return false
     end
     local source = self.sources[key]
-    local value = source.read()
+    local value, detail = source.read()
     if value == nil then
       return false
     end
-    source.listeners[session]("readback", value)
+    source.listeners[session]("readback", value, detail)
     return true
   end
 
@@ -89,7 +89,7 @@ function Exports:open(approved, controls)
       return false
     end
     local source, command = self.sources[key], commands[key]
-    local current = source.read()
+    local current, detail = source.read()
     if current == nil then
       return false
     end
@@ -97,7 +97,7 @@ function Exports:open(approved, controls)
       return true
     end
     -- Correct an optimistic display only on the requesting subscription.
-    source.listeners[session]("denied", current)
+    source.listeners[session]("denied", current, detail)
     return false
   end
 

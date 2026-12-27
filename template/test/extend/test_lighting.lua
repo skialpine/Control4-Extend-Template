@@ -57,6 +57,29 @@ assert(not switch:command(session, cmd, send))
 dimmer:disconnect()
 assert(not dimmer:command(fresh, cmd, send))
 
+-- A light with color says so, reports it with its level and takes both in one change.
+local colored = Lighting.new(light, true)
+local range, instant = { minK = 2000, maxK = 6500 }, { kind = "own", own = { onMs = 0, offMs = 0, changeMs = 0 } }
+session = colored:connect("lamp", { color = true, cct = range, fade = instant })
+assert(light.device.color and light.device.cct == range and light.device.fade == instant)
+local red = { x = 0.64, y = 0.33, mode = "xy" }
+assert(colored:feedback(session, 0, 40, true, red))
+assert(reports[#reports].color == red and reports[#reports].level == 0.4 and reports[#reports].kind == "final")
+cmd = { kind = "change", setsLevel = true, setsColor = true, on = true, level = 0.5, color = red, transitionMs = 200 }
+assert(colored:command(session, cmd, send) and sent.percent == 50 and sent.color == red and sent.ms == 200)
+cmd.on = false
+assert(colored:command(session, cmd, send) and sent.percent == 0 and sent.color == nil)
+cmd.setsLevel = false
+assert(colored:command(session, cmd, send) and sent.percent == nil and sent.color == red)
+cmd = { kind = "stop", setsColor = true, on = true, level = 0.5, color = red }
+assert(colored:command(session, cmd, send) and sent.stop)
+-- A light with brightness alone has no color to set.
+session = dimmer:connect("fixture")
+assert(light.device.color == false and not light.device.cct and dimmer:feedback(session, 0, 40))
+cmd.kind = "change"
+assert(not dimmer:command(session, cmd, send))
+dimmer:disconnect()
+
 assert(Lighting.brightness(0.5, 255) == 128)
 assert(Lighting.brightness(0.001, 100) == 1)
 assert(not Lighting.report(true, true, nil, 255))
@@ -79,10 +102,11 @@ for _, dims in ipairs({ false, true }) do
     end
   end
   function transport:send(command)
-    assert(companion:command(selected, command, function(_, change)
+    local sent = companion:command(selected, command, function(_, change)
       requests[#requests + 1] = change
       return true
-    end))
+    end)
+    return assert(sent)
   end
   local engine = Lighting.proxy(transport, { links = P.LINKS, known = true })
   companion = Lighting.new(engine, dims)

@@ -15,6 +15,10 @@ if (existsSync("src/extend/lighting.lua") && !existsSync("src/lib/light/range.lu
   throw new Error("Enable light in the Finite Labs base template for Extend buttons and lighting.");
 }
 
+if (existsSync("src/extend/blind.lua") && !existsSync("src/lib/blind.lua")) {
+  throw new Error("Enable blind in the Finite Labs base template for Extend blinds and fans.");
+}
+
 for (const file of readdirSync("test/extend").sort()) {
   if (!/^test_.*\.lua$/.test(file)) continue;
   test("Extend " + file, () => {

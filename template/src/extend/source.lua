@@ -2,6 +2,18 @@
 -- These labels never select a device or authorize a command.
 local Source = {}
 
+-- visit(proxy, owner, file, row) gets each device of these proxy types that has one physical driver. The
+-- owner is that driver's ID and the file its name. The row is Director's.
+function Source.each(proxies, visit)
+  for raw, row in pairs(C4:GetDevices({ C4iNames = proxies }) or {}) do
+    local proxy, owners = tonumber(raw), row.protocol or {}
+    local id, driver = next(owners)
+    if proxy and driver and tonumber(id) and not next(owners, id) then
+      visit(proxy, tonumber(id), driver.driverFileName, row)
+    end
+  end
+end
+
 -- GetRoomID accepts a proxy ID on OS 4.1 and newer. Discovery also
 -- carries the room name on legacy systems. Use it if the lookup is empty.
 function Source.describe(proxy, device)

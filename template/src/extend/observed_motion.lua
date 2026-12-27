@@ -27,18 +27,30 @@ local function setup(proxy, name)
   return type(found) == "table" and found or nil
 end
 
--- On, speed and preset speed.
-local fan = { variables = { 1000, 1001, 1003 } }
+-- On, speed, reversed and preset speed.
+local fan = { variables = { 1000, 1001, 1002, 1003 } }
 
-function fan.speeds(proxy)
+-- Its speed count and whether it can reverse.
+function fan.setup(proxy)
   local found = setup(proxy, "fan_setup")
-  return found and tonumber(found.speeds_count)
+  if found then
+    return tonumber(found.speeds_count), yes(found.can_reverse)
+  end
 end
 
 function fan.read(proxy)
   local found, speed = setup(proxy, "fan_setup"), variable(proxy, 1001)
   if found and speed then
-    return { on = variable(proxy, 1000) == 1, speed = speed, presetSpeed = tonumber(found.preset_speed) }
+    local reversed
+    if yes(found.can_reverse) then
+      reversed = variable(proxy, 1002) == 1
+    end
+    return {
+      on = variable(proxy, 1000) == 1,
+      speed = speed,
+      presetSpeed = tonumber(found.preset_speed),
+      reversed = reversed,
+    }
   end
 end
 
@@ -47,8 +59,10 @@ function fan.command(proxy, request)
   local speed, preset = tonumber(request.speed), tonumber(request.presetSpeed)
   if power[request.power] then
     return power[request.power], {}
+  elseif type(request.reverse) == "boolean" and select(2, fan.setup(proxy)) then
+    return "SET_DIRECTION", { DIRECTION = request.reverse and "REVERSE" or "FORWARD" }
   end
-  local count = (speed or preset) and fan.speeds(proxy)
+  local count = (speed or preset) and fan.setup(proxy)
   if count and speed and speed >= 0 and speed <= count then
     return "SET_SPEED", { SPEED = speed }
   elseif count and preset and preset >= 1 and preset <= count then
@@ -149,16 +163,21 @@ local function watch(owner, proxy, device, emit)
 end
 
 -- visit(found) gets each blind and fan with one physical driver: its kind, "blind" or "fan", a fan's speed
--- count, its proxy and owner IDs, driver file and row, watch(emit), and command(request), which returns
--- whether it was sent.
+-- count and whether it reverses, its proxy and owner IDs, driver file and row, watch(emit), and
+-- command(request), which returns whether it was sent.
 function Motion.each(visit)
   local devices = { ["blind.c4i"] = blind, ["fan.c4i"] = fan }
   Source.each("blind.c4i,fan.c4i", function(proxy, owner, file, row)
     local device = devices[row.driverFileName]
     if device then
+      local speeds, reverses
+      if device.setup then
+        speeds, reverses = device.setup(proxy)
+      end
       visit({
         kind = device == fan and "fan" or "blind",
-        speeds = device.speeds and device.speeds(proxy) or nil,
+        speeds = speeds,
+        reverses = reverses,
         proxy = proxy,
         owner = owner,
         file = file,

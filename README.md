@@ -122,8 +122,8 @@ new state with `Fan:publish(state, previous)` or
 `Blind:publish(state, previous, source, answer)`, and `nil` when the connection
 is lost. `source` names the original, so a blind notices when it changes. Embed
 `fan-connections.xml` or `blind-step-connection.xml` in driver.xml for the
-button links. A fan's number of speeds comes only from driver.xml, so make a
-package for each number.
+button links. A fan's number of speeds, and `can_reverse` for one with a
+direction, come only from driver.xml, so make a package for each combination.
 
 To share originals of any brand with another driver, `extend.observed_motion`
 and `extend.observed_light` find, watch and command them, and

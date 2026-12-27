@@ -28,6 +28,7 @@ function Binary.stream(subscribe, send)
   return stop
 end
 
+-- Set `changed` to learn of each transition, which a snapshot is not.
 function Binary.new(binding)
   return setmetatable({ binding = binding, endpoint = Endpoint.new() }, Binary)
 end
@@ -54,6 +55,9 @@ function Binary:transition(session, sequence, closed)
   end
   self.endpoint:observe(session, closed)
   Relay.notify(self.binding, closed, true)
+  if self.changed then
+    self.changed(closed)
+  end
   return true
 end
 

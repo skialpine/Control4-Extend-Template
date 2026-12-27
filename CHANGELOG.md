@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `extend.fan` offers a fan's direction when `driver.xml` declares `can_reverse`: it takes `SET_DIRECTION` and `TOGGLE_DIRECTION`, asks for it with `side:request({ reverse = … })` and shows `state.reversed`. `extend.observed_motion` reports which fans can reverse, their direction, and changes it.
+- `extend.observed_light` finds any light, not only one with color. `Observed.light(proxy)` replaces `Observed.colored(proxy)` and says what the light can do. It remembers a light's capabilities until its capabilities variable changes.
+- `extend.binary` calls `target.changed(closed)`, if there is one, when a contact or relay changes, but not when it reports its state after connecting.
+
 ## v0.0.21 (2026-12-26)
 
 - Added blinds and fans. Copier asks **Include blinds and fans?** (`motion`), which needs the `blind` base module ([#42](https://github.com/skialpine/Control4-Extend-Template/pull/42)):

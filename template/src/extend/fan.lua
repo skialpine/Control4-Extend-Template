@@ -2,11 +2,13 @@
 -- the fan does and sends the requests; this decides what Control4 shows and which speed it asks for.
 --
 -- `side` is the driver's side, as extend.state_stream or the project's own adapter supplies it:
---   side:state()           nil until confirmed, else { on, speed, onOff, presetSpeed }. Leave speed nil for
+--   side:state()           nil until confirmed, else { on, speed, onOff, presetSpeed, reversed }. Leave speed nil for
 --                          a fan that is on but reports none. onOff marks one that only turns on and off.
 --                          presetSpeed is the fan's own, for a fan that keeps one. Otherwise it is kept here.
+--                          reversed is for a fan that can turn in reverse.
 --   side:request(change)   one of { power = "on", "off" or "toggle", press }, { speed } from 1 to the count,
---                          and { presetSpeed } for a fan that keeps its own. press marks a button link.
+--                          { presetSpeed } for a fan that keeps its own, and { reverse } as true or false
+--                          for one that can. press marks a button link.
 --   side:refuse(message) and side:unready() record why nothing was sent, and return false
 -- Call publish(state, previous) with each new state and the one before it, and with nil once it isn't known.
 require("lib.utils")
@@ -31,6 +33,11 @@ end
 function Fan:speeds()
   self.count = self.count or tonumber(capabilities.reader("discrete_levels")("discrete_levels")) or 1
   return self.count
+end
+
+-- Whether this package's driver.xml says the fan can turn in reverse, which the proxy also reads only there.
+function Fan:reverses()
+  return tostring(capabilities.reader("can_reverse")("can_reverse")):lower() == "true"
 end
 
 function Fan:valid(speed)
@@ -65,6 +72,9 @@ function Fan:publish(state, previous)
   if state and state.presetSpeed ~= (previous and previous.presetSpeed) then
     self:showPreset()
   end
+  if state and self:reverses() and state.reversed ~= nil and state.reversed ~= (previous and previous.reversed) then
+    C4:SendToProxy(self.proxy, "DIRECTION", { DIRECTION = state.reversed and "REVERSE" or "FORWARD" }, "NOTIFY")
+  end
 end
 
 function Fan:power(action, press)
@@ -83,6 +93,21 @@ function Fan:set(state, speed)
     return self:power("on")
   end
   return self.side:request({ speed = speed })
+end
+
+-- Turn forward or in reverse. Without a direction, turn the other way.
+function Fan:turn(direction)
+  local state = self.side:state()
+  if not state then
+    return self.side:unready()
+  elseif state.reversed == nil or not self:reverses() then
+    return self.side:refuse("This fan can't change direction.")
+  end
+  local reverse = direction == "REVERSE"
+  if direction == nil then
+    reverse = not state.reversed
+  end
+  return self.side:request({ reverse = reverse })
 end
 
 -- Step from the speed Control4 shows, which a fan can be at without reporting it.
@@ -138,11 +163,15 @@ function Fan:command(command, params)
     return self:designate(tonumber(params.PRESET))
   elseif command == "CYCLE_SPEED_UP" or command == "CYCLE_SPEED_DOWN" then
     return self:step(command == "CYCLE_SPEED_UP" and 1 or -1)
+  elseif command == "TOGGLE_DIRECTION" then
+    return self:turn()
+  elseif command == "SET_DIRECTION" and (params.DIRECTION == "FORWARD" or params.DIRECTION == "REVERSE") then
+    return self:turn(params.DIRECTION)
   elseif command == "GET_SETUP" then
     return (
-      "<fan_setup><speeds_count>%d</speeds_count><can_reverse>false</can_reverse>"
+      "<fan_setup><speeds_count>%d</speeds_count><can_reverse>%s</can_reverse>"
       .. "<can_set_preset>true</can_set_preset><preset_speed>%d</preset_speed></fan_setup>"
-    ):format(self:speeds(), self:preset())
+    ):format(self:speeds(), tostring(self:reverses()), self:preset())
   end
   local state = self.side:state()
   if command == "GET_CURRENT_STATE" then

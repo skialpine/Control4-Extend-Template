@@ -85,3 +85,12 @@ require("extend.contracts").relay(function(kind, value)
 end, function()
   return sent[#sent][2]
 end)
+
+-- Only a transition is a change. A snapshot restores the state without one.
+local changes = {}
+output.changed = function(closed)
+  changes[#changes + 1] = closed
+end
+assert(output:snapshot(live, seq, true) and #changes == 0)
+assert(output:transition(live, seq + 1, false) and #changes == 1 and changes[1] == false)
+assert(not output:transition(live, seq + 1, true) and #changes == 1)

@@ -191,12 +191,24 @@ function C4:GetNetworkBindingsByDevice()
 end
 vars[Observed.CAPS] =
   "<DynamicCapabilities><dimmer>True</dimmer><supports_color>False</supports_color></DynamicCapabilities>"
-T.eq("a light without color is left out", Observed.colored(21), nil)
+local plain = Observed.light(21)
+T.eq("a light without color", { plain.dims, plain.stop, plain.shows }, { true, "position", nil })
+vars[Observed.CAPS] = "<DynamicCapabilities><dimmer>True</dimmer><ramp_level>False</ramp_level></DynamicCapabilities>"
+T.truthy("one that doesn't fade", Observed.command(21, Observed.light(21))(40, 60, 2000))
+T.eq("is set at once", table.remove(ordered), "SET_LEVEL 60")
+vars[Observed.CAPS] = "<DynamicCapabilities><dimmer>False</dimmer></DynamicCapabilities>"
+T.eq("one that reports nothing is left out", Observed.light(21), nil)
+vars[POWER] = "0"
+T.eq("one that only turns on and off", { Observed.light(21).dims, Observed.light(21).stop }, { false })
+vars[Observed.CAPS], vars[LEVEL] = nil, "40"
+T.eq("an older one is known by its level", Observed.light(21).dims, true)
+vars[LEVEL], vars[POWER] = nil, nil
 vars[Observed.CAPS] = "<DynamicCapabilities><dimmer>True</dimmer><ramp_level>True</ramp_level>"
   .. "<supports_color>True</supports_color><supports_color_stop>True</supports_color_stop>"
   .. "<color_rate_max>8000</color_rate_max></DynamicCapabilities>"
-local light = Observed.colored(21)
-T.eq("one with color is found", { light.dims, light.stop, light.shows.color }, { true, "position", true })
+local light = Observed.light(21)
+T.truthy("its capabilities are read once", Observed.light(21).caps == light.caps)
+T.eq("one with color", { light.dims, light.stop, light.shows.color }, { true, "position", true })
 vars[LEVEL], vars[POWER], vars[COLOR] = "40.4", "1", "0.64,0.33,0"
 Settle.start("DIT_STARTUP")
 local stop, read = Observed.watch(20, 21, light, function(_, level, shown)

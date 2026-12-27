@@ -5,15 +5,15 @@ local persist = require("lib.persist")
 
 local notes = {}
 function C4:SendToProxy(binding, command, params)
-  notes[#notes + 1] = { binding, command, params.SPEED or params.STATE }
+  notes[#notes + 1] = { binding, command, params.SPEED or params.DIRECTION or params.STATE }
 end
 local links = Fan.links
 
 -- A fan that records its requests. Its state changes only when the test says so.
 local current, sent, said
-local function rig(speeds, own)
+local function rig(speeds, own, reverses)
   current, sent, said, notes = nil, {}, nil, {}
-  ShimSetCapabilities({ discrete_levels = tostring(speeds) })
+  ShimSetCapabilities({ discrete_levels = tostring(speeds), can_reverse = reverses and "True" or "False" })
   persist:delete("Test.Preset")
   local side = {}
   function side.state()
@@ -22,6 +22,7 @@ local function rig(speeds, own)
   function side.request(_, change)
     sent[#sent + 1] = change.power and change.power .. (change.press and " press" or "")
       or change.speed
+      or change.reverse ~= nil and (change.reverse and "reverse" or "forward")
       or "preset " .. change.presetSpeed
     return true
   end
@@ -144,5 +145,27 @@ T.eq("the fan is asked and nothing is shown yet", { sent, #notes, persist:get("T
 T.eq("the first report showed the fan's own", notes[3], { 5001, "PRESET_SPEED", 1 })
 report(proxy, { on = false, speed = 0, presetSpeed = 2 })
 T.eq("then its answer is shown", notes[4], { 5001, "PRESET_SPEED", 2 })
+
+T.section("A fan that can turn in reverse")
+proxy = rig(3, false, true)
+T.falsy("waits until its state is known", app("TOGGLE_DIRECTION"))
+report(proxy, { on = true, speed = 2, reversed = false })
+T.eq("the first report shows its direction", notes[#notes], { 5001, "DIRECTION", "FORWARD" })
+T.truthy("setup says so", app("GET_SETUP"):find("<can_reverse>true<", 1, true))
+app("SET_DIRECTION", { DIRECTION = "REVERSE" })
+app("TOGGLE_DIRECTION")
+T.eq("both commands ask for reverse", sent, { "reverse", "reverse" })
+local count = #notes
+report(proxy, { on = true, speed = 3, reversed = false })
+T.eq("another change says nothing of it", { #notes, notes[#notes][2] }, { count + 1, "CURRENT_SPEED" })
+report(proxy, { on = true, speed = 3, reversed = true })
+T.eq("its answer is shown", notes[#notes], { 5001, "DIRECTION", "REVERSE" })
+app("TOGGLE_DIRECTION")
+T.eq("the next one turns it forward", sent[3], "forward")
+T.falsy("no other direction is sent", app("SET_DIRECTION", { DIRECTION = "UP" }))
+proxy = rig(3)
+report(proxy, { on = true, speed = 2 })
+T.falsy("a fan that can't is refused", app("TOGGLE_DIRECTION"))
+T.eq("with a reason", { said, #sent }, { "This fan can't change direction.", 0 })
 
 T.finish()

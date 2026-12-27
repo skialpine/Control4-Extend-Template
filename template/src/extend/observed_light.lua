@@ -261,25 +261,37 @@ function Observed.parse(text)
   }
 end
 
--- What `watch` and `command` need to know of a light that dims and has color or a choice of white, or
--- nil for any other light. A driver that knows its lights by name supplies its own:
+-- Each light's capabilities by proxy, as read when their variable last changed.
+local known = {}
+
+-- What `watch` and `command` need to know of a light, or nil for one that reports nothing. A driver that
+-- knows its lights by name supplies its own:
 --   dims   whether it has a level           stop    "native" or "position", for one without a stop command
 --   shows  from Observed.shows, for color   caps    from Observed.capabilities, for color
-function Observed.colored(proxy)
+--   ramps  false for a light that dims but doesn't fade
+function Observed.light(proxy)
   local xml = C4:GetVariable(proxy, Observed.CAPS)
-  if type(xml) ~= "string" or not xml:lower():find("<supports_color[%a_]*>true<") then
+  local saved = known[proxy]
+  local caps = saved and saved.xml == xml and saved.caps or Observed.capabilities(xml, proxy)
+  -- Reading them takes about 35 ms on a controller. Read again after an answer that didn't come.
+  known[proxy] = { xml = xml, caps = (caps.ramp_level ~= nil or not boolean(caps.dimmer)) and caps or nil }
+  local shows, dims = Observed.shows(caps), boolean(caps.dimmer)
+  if dims == nil then
+    dims = number(C4:GetVariable(proxy, Observed.LEVEL), 0, 100) ~= nil
+  end
+  if not dims and boolean(C4:GetVariable(proxy, Observed.POWER)) == nil then
     return nil
   end
-  local caps = Observed.capabilities(xml, proxy)
-  local shows = Observed.shows(caps)
-  if not boolean(caps.dimmer) or not (shows.color or shows.cct) then
-    return nil
+  local ramps
+  if dims and caps.ramp_level ~= nil then
+    ramps = boolean(caps.ramp_level) == true
   end
   return {
-    dims = true,
-    stop = boolean(caps.supports_brightness_stop) and "native" or "position",
-    shows = shows,
+    dims = dims,
+    stop = dims and (boolean(caps.supports_brightness_stop) and "native" or "position") or nil,
+    shows = dims and (shows.color or shows.cct) and shows or nil,
     caps = caps,
+    ramps = ramps,
   }
 end
 
@@ -387,7 +399,7 @@ function Observed.command(proxy, light)
     if change > 100 or value > 65535 or (not light.dims and change ~= 0 and change ~= 100) then
       return false
     end
-    local ramps = not colored or light.shows.fade.kind == "device"
+    local ramps = light.ramps ~= false and (not colored or light.shows.fade.kind == "device")
     local operation, command, params = Lighting.route(light.dims, true, change, ramps and value or 0)
     if operation then
       C4:SendToDevice(proxy, command, params or {})

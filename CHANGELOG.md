@@ -1,15 +1,15 @@
 # Changelog
 
-## Unreleased
+## v0.0.21 (2026-12-26)
 
-- Added blinds and fans. Copier asks **Include blinds and fans?** (`motion`), which needs the `blind` base module:
+- Added blinds and fans. Copier asks **Include blinds and fans?** (`motion`), which needs the `blind` base module ([#42](https://github.com/skialpine/Control4-Extend-Template/pull/42)):
   - `extend.fan` and `extend.blind` run the Control4 side of a fan or blind. The project supplies its state and sends its requests. `fan-connections.xml` and `blind-step-connection.xml` hold the button links. The fan and the one-button blind come from Control4-Extend-HA.
   - `extend.observed_motion` finds the blinds and fans of any brand in a project, reports their state and commands them.
   - `extend.state_stream` carries such a state and its requests between two drivers over an ordered connection.
-- Added `extend.observed_light`, which reads and commands a light of any brand, with its color.
-- `extend.lighting` takes the color and white range of a light in `connect`, and sends and reports its color.
-- `extend.source` can visit every device of some proxies with `Source.each`.
-- Fixed `extend.lighting` stopping the light library with an error when a transport's `send` returned `true`. From its first command on, that light no longer showed what the original reported, until the driver restarted.
+- Added `extend.observed_light`, which reads and commands a light of any brand, with its color ([#42](https://github.com/skialpine/Control4-Extend-Template/pull/42)).
+- `extend.lighting` takes the color and white range of a light in `connect`, and sends and reports its color ([#42](https://github.com/skialpine/Control4-Extend-Template/pull/42)).
+- `extend.source` can visit every device of some proxies with `Source.each` ([#42](https://github.com/skialpine/Control4-Extend-Template/pull/42)).
+- Fixed `extend.lighting` stopping the light library with an error when a transport's `send` returned `true`. From its first command on, that light no longer showed what the original reported, until the driver restarted ([#42](https://github.com/skialpine/Control4-Extend-Template/pull/42)).
 
 ## v0.0.20 (2026-12-25)
 

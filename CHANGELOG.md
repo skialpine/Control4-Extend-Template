@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.0.24 (2026-12-26)
 
-- Added `extend.observed_keypad`, which finds the keypads of any brand that use Control4's keypad proxy, with their buttons and event IDs.
-- `extend.keypad_lights` borrows the button lights of those keypads too. Pass `true` as the last argument of `show`.
-- `extend.button_links` and `extend.link_lights` can remove a link.
+- Added `extend.observed_keypad`, which finds the keypads of any brand that use Control4's keypad proxy, with their buttons and event IDs ([#48](https://github.com/skialpine/Control4-Extend-Template/pull/48)).
+- `extend.keypad_lights` borrows the button lights of those keypads too. Pass `true` as the last argument of `show` ([#48](https://github.com/skialpine/Control4-Extend-Template/pull/48)).
+- `extend.button_links` and `extend.link_lights` can remove a link ([#48](https://github.com/skialpine/Control4-Extend-Template/pull/48)).
 
 ## v0.0.23 (2026-12-26)
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `extend.fan` can turn a fan on at its preset speed. Pass `startsAtPreset` in the options.
+- `extend.binary` can show and switch the reverse of its original. Set it with `target:invert(inverted)`, show `target:showing()` and send `target:asks(action)`. `changed` gets what the target shows.
+
 ## v0.0.22 (2026-12-26)
 
 - `extend.fan` offers a fan's direction when `driver.xml` declares `can_reverse`: it takes `SET_DIRECTION` and `TOGGLE_DIRECTION`, asks for it with `side:request({ reverse = … })` and shows `state.reversed`. `extend.observed_motion` reports which fans can reverse, their direction, and changes it ([#44](https://github.com/skialpine/Control4-Extend-Template/pull/44)).

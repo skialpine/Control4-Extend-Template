@@ -43,13 +43,15 @@ function fan.read(proxy)
 end
 
 local power = { on = "ON", off = "OFF", toggle = "TOGGLE" }
-function fan.command(_, request)
+function fan.command(proxy, request)
   local speed, preset = tonumber(request.speed), tonumber(request.presetSpeed)
   if power[request.power] then
     return power[request.power], {}
-  elseif speed and speed >= 0 and speed <= 7 then
+  end
+  local count = (speed or preset) and fan.speeds(proxy)
+  if count and speed and speed >= 0 and speed <= count then
     return "SET_SPEED", { SPEED = speed }
-  elseif preset and preset >= 1 and preset <= 7 then
+  elseif count and preset and preset >= 1 and preset <= count then
     return "DESIGNATE_PRESET", { PRESET = preset }
   end
 end

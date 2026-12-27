@@ -84,6 +84,8 @@ T.eq("to the fan", { sent[1][2], sent[2], sent[3] }, {
   { 31, "DESIGNATE_PRESET", { PRESET = 1 } },
 })
 T.falsy("any other is refused", found[31].command({ power = "explode" }))
+T.falsy("a speed it doesn't have is refused", found[31].command({ speed = 4 }))
+T.falsy("so is a preset it doesn't have", found[31].command({ presetSpeed = 4 }))
 stop()
 set(31, 1001, "3")
 clock.run(100)

@@ -3,9 +3,11 @@
 -- own wiring. It takes these commands directly, as Composer sends them. A keypad's
 -- buttons are numbered as in its driver, from 0: a two-button keypad has 0 and 2.
 -- A dimmer or switch has "TOP" and "BOTTOM", and its physical driver takes them.
+-- A keypad on Control4's keypad proxy takes other commands, at its proxy: see extend.observed_keypad.
 require("drivers-common-public.global.handlers")
 require("drivers-common-public.global.timer")
 local persist = require("lib.persist")
+local Keypads = require("extend.observed_keypad")
 local M = {}
 local SLOT = "KeypadLights"
 local shown, idle, returned = {}, {}, {}
@@ -49,6 +51,26 @@ local function read(device)
   return result
 end
 
+-- A button on the keypad proxy says what its light follows. Set to PROGRAMMED it keeps the color it is given,
+-- whatever is pressed or linked.
+local PROGRAMMED = "10"
+local function readProxy(device, button)
+  for _, found in ipairs(Keypads.buttons(device)) do
+    if found.id == button and found.behavior then
+      local off = found.off or "000000"
+      return { on = found.on or off, off = off, current = found.current or off, behavior = found.behavior }
+    end
+  end
+end
+
+local function behave(device, button, value)
+  C4:SendToDevice(device, "KEYPAD_BUTTON_INFO", { BUTTON_ID = tostring(button), LED_BEHAVIOR = value })
+end
+
+local function glow(device, button, value)
+  C4:SendToDevice(device, "KEYPAD_BUTTON_COLOR", { BUTTON_ID = tostring(button), CURRENT_COLOR = value })
+end
+
 local function follow(device, button, value)
   C4:SendToDevice(device, "SET_FOLLOW_BOUND_COLOR", { FOLLOW = value and "True" or "False", BUTTON_ID = button })
 end
@@ -64,15 +86,17 @@ local function paint(device, button, on, off)
 end
 
 -- Show value.on or value.off, or the button's own color where value has none. The
--- first call for a button saves its own settings.
+-- first call for a button saves its own settings. `proxy` says that the device is a keypad proxy.
 -- Returns false, changing nothing, if they can't be read.
-function M.show(device, button, value)
+function M.show(device, button, value, proxy)
   local id = key(device, button)
   idle[id], returned[id] = nil, nil
   local saved = persist:get(SLOT, {})
   if not saved[id] then
     local own
-    if type(button) == "string" then
+    if proxy then
+      own = readProxy(device, button)
+    elseif type(button) == "string" then
       own = readPaddle(device, button)
     else
       own = read(device)[button]
@@ -88,6 +112,8 @@ function M.show(device, button, value)
   if not shown[id] and own.follow ~= nil then
     -- Otherwise what the keypad is linked to would replace the colors.
     follow(device, button, false)
+  elseif not shown[id] and own.behavior then
+    behave(device, button, PROGRAMMED)
   end
   -- Only the keypad's own link, or the dimmer's own load, can switch the light. Setting a
   -- keypad's state variable changes what its driver reports and sends it nothing. So make
@@ -98,7 +124,11 @@ function M.show(device, button, value)
   end
   if shown[id] ~= color then
     shown[id] = color
-    paint(device, button, color, color)
+    if own.behavior then
+      glow(device, button, color)
+    else
+      paint(device, button, color, color)
+    end
   end
   return true
 end
@@ -107,6 +137,12 @@ local function giveBack(own)
   local device, button = own.device, own.button
   local id = key(device, button)
   shown[id], idle[id] = nil, nil
+  if own.behavior then
+    -- A light that follows a link or a press takes its own color again with this.
+    glow(device, button, own.current)
+    behave(device, button, own.behavior)
+    return
+  end
   paint(device, button, own.on, own.off)
   -- Last, since this makes the keypad ask its own link for colors.
   if own.follow ~= nil then

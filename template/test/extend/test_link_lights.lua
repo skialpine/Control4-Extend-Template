@@ -69,3 +69,9 @@ RFP[210](210, "MATCH_LED_STATE", { STATE = "1" })
 RFP[210](210, "MATCH_LED_STATE", { STATE = "0" })
 assert(#values == 2 and values[1].lit == true and values[2].lit == false)
 assert(values[1].on == nil and values[1].off == nil)
+
+-- A removed link hears nothing more, and starts afresh when it is added again.
+plain:remove(210)
+assert(not RFP[210] and not OBC[210])
+plain:add(210, { on = "00ff00" })
+assert(plain:value(210) == nil and #values == 2 and RFP[210])

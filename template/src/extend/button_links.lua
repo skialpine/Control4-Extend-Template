@@ -18,6 +18,14 @@ function Links:add(id, name)
   end
 end
 
+-- Removes a link, with what is connected to it.
+function Links:remove(id)
+  if self.added[id] then
+    self.added[id], self.held[id] = nil, nil
+    C4:RemoveDynamicBinding(id)
+  end
+end
+
 -- Accepts the edges and hold from extend.button_events. Other events are ignored.
 function Links:event(id, kind)
   if kind == "down" then

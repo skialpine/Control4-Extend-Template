@@ -42,3 +42,12 @@ links:release()
 links:event(200, "up")
 links:release()
 expect("200DO_PUSH,200DO_RELEASE")
+
+-- A removed link takes its connection with it, and can be added again.
+function C4:RemoveDynamicBinding(id)
+  added[#added + 1] = "-" .. id
+end
+links:remove(200)
+links:remove(200)
+links:add(200, "New")
+assert(table.concat(added, ",") == "200Top,202Bottom,-200,200New", table.concat(added, ","))

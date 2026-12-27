@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.0.23 (2026-12-26)
 
-- `extend.fan` can turn a fan on at its preset speed. Pass `startsAtPreset` in the options.
-- `extend.binary` can show and switch the reverse of its original. Set it with `target:invert(inverted)`, show `target:showing()` and send `target:asks(action)`. `changed` gets what the target shows.
+- `extend.fan` can turn a fan on at its preset speed. Pass `startsAtPreset` in the options ([#46](https://github.com/skialpine/Control4-Extend-Template/pull/46)).
+- `extend.binary` can show and switch the reverse of its original. Set it with `target:invert(inverted)`, show `target:showing()` and send `target:asks(action)`. `changed` gets what the target shows ([#46](https://github.com/skialpine/Control4-Extend-Template/pull/46)).
 
 ## v0.0.22 (2026-12-26)
 

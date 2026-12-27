@@ -86,6 +86,17 @@ T.eq("to the fan", { sent[1][2], sent[2], sent[3] }, {
 T.falsy("any other is refused", found[31].command({ power = "explode" }))
 T.falsy("a speed it doesn't have is refused", found[31].command({ speed = 4 }))
 T.falsy("so is a preset it doesn't have", found[31].command({ presetSpeed = 4 }))
+T.falsy("and a direction", found[31].reverses or found[31].command({ reverse = true }))
+setup[31] = setup[31]:gsub("<preset", "<can_reverse>True</can_reverse><preset")
+vars[31][1002], sent = "1", {}
+T.eq("one that reverses says which way it turns", read().reversed, true)
+T.truthy("and takes a direction", found[31].command({ reverse = false }) and found[31].command({ reverse = true }))
+T.eq("as its own command", { sent[1], sent[2][3].DIRECTION }, {
+  { 31, "SET_DIRECTION", { DIRECTION = "FORWARD" } },
+  "REVERSE",
+})
+find()
+T.eq("it is found as one", found[31].reverses, true)
 stop()
 set(31, 1001, "3")
 clock.run(100)

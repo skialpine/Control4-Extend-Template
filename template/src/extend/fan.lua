@@ -22,10 +22,17 @@ local power = { ON = "on", OFF = "off", TOGGLE = "toggle" }
 -- those in fan-connections.xml.
 Fan.links = { on = 200, off = 201, toggle = 202, up = 203, down = 204, cycle = 205 }
 
--- `options.preset` names the saved preset speed, for a fan that keeps none of its own.
+-- `options.preset` names the saved preset speed, for a fan that keeps none of its own. `options.startsAtPreset()`
+-- says whether turning the fan on asks for the preset speed. Otherwise the fan chooses its own.
 function Fan.new(proxy, side, options)
   options = options or {}
-  return setmetatable({ proxy = proxy, side = side, key = options.preset, links = options.links or Fan.links }, Fan)
+  return setmetatable({
+    proxy = proxy,
+    side = side,
+    key = options.preset,
+    links = options.links or Fan.links,
+    startsAtPreset = options.startsAtPreset,
+  }, Fan)
 end
 
 -- The speed count this package's driver.xml declares. The proxy reads it only from there, so a driver
@@ -78,8 +85,16 @@ function Fan:publish(state, previous)
 end
 
 function Fan:power(action, press)
-  if not self.side:state() then
+  local state = self.side:state()
+  if not state then
     return self.side:unready()
+  end
+  if action ~= "off" and not state.onOff and self.startsAtPreset and self.startsAtPreset() then
+    if action == "toggle" and state.on then
+      action = "off"
+    else
+      return self.side:request({ speed = self:preset() })
+    end
   end
   return self.side:request({ power = action, press = press })
 end

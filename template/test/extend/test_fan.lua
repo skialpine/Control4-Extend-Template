@@ -11,7 +11,7 @@ local links = Fan.links
 
 -- A fan that records its requests. Its state changes only when the test says so.
 local current, sent, said
-local function rig(speeds, own, reverses)
+local function rig(speeds, own, reverses, startsAtPreset)
   current, sent, said, notes = nil, {}, nil, {}
   ShimSetCapabilities({ discrete_levels = tostring(speeds), can_reverse = reverses and "True" or "False" })
   persist:delete("Test.Preset")
@@ -34,7 +34,7 @@ local function rig(speeds, own, reverses)
     said = "unready"
     return false
   end
-  local proxy = Fan.new(5001, side, { preset = not own and "Test.Preset" or nil })
+  local proxy = Fan.new(5001, side, { preset = not own and "Test.Preset" or nil, startsAtPreset = startsAtPreset })
   proxy:bind(function(handlers, key, handler)
     handlers[key] = handler
   end)
@@ -97,6 +97,30 @@ T.eq(
   { #notes, notes[3][2], notes[3][3] },
   { 3, "ONLINE_CHANGED", false }
 )
+
+T.section("A fan can start at its preset speed")
+local atPreset = true
+proxy = rig(4, false, false, function()
+  return atPreset
+end)
+app("DESIGNATE_PRESET", { PRESET = "2" })
+report(proxy, { on = false, speed = 0 })
+app("ON")
+app("TOGGLE")
+press("on")
+press("cycle")
+T.eq("On, Toggle and the buttons ask for it", sent, { 2, 2, 2, 2 })
+report(proxy, { on = true, speed = 4 })
+app("TOGGLE")
+app("OFF")
+T.eq("a fan that is on still turns off", { sent[5], sent[6] }, { "off", "off" })
+report(proxy, { on = false, speed = 0, onOff = true })
+app("ON")
+T.eq("one without speeds just turns on", sent[7], "on")
+atPreset = false
+report(proxy, { on = false, speed = 0 })
+app("ON")
+T.eq("and the setting is read each time", sent[8], "on")
 
 T.section("Buttons step through the speeds")
 proxy = rig(3)

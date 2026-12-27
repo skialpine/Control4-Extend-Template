@@ -94,3 +94,18 @@ end
 assert(output:snapshot(live, seq, true) and #changes == 0)
 assert(output:transition(live, seq + 1, false) and #changes == 1 and changes[1] == false)
 assert(not output:transition(live, seq + 1, true) and #changes == 1)
+
+-- An inverted target shows, reports and asks for the reverse. Unknown stays unknown.
+local turned = Binary.new(12)
+turned:invert(true)
+assert(turned:showing() == nil and #changes == 1)
+local count = #sent
+local own = turned.endpoint:select("turned")
+assert(turned:snapshot(own, 0, nil) and #sent == count, "nothing is shown until it is known")
+assert(turned:snapshot(own, 0, true) and sent[#sent][2] == "STATE_OPENED")
+turned.changed = output.changed
+assert(turned:transition(own, 1, false) and sent[#sent][2] == "CLOSED" and changes[#changes] == true)
+assert(turned:asks("open") == "close" and turned:asks("close") == "open" and turned:asks("toggle") == "toggle")
+turned:invert(false)
+assert(sent[#sent][2] == "STATE_OPENED" and #changes == 2, "a new setting is a state, not a change")
+assert(turned:asks("open") == "open")

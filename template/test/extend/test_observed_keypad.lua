@@ -47,6 +47,22 @@ assert(#found == 1 and found[1].proxy == 11 and found[1].owner == 10 and found[1
 local lamp, jo = unpack(found[1].buttons)
 assert(lamp.id == 0 and lamp.name == "Lamp" and lamp.slots == 2 and lamp.on == "00ff00" and not lamp.off)
 assert(jo.id == 2 and jo.name == "Tom & Jo" and jo.on == "0000ff" and jo.behavior == "2" and not lamp.current)
+
+-- An answer that is cut off, or lacks a button's place or size, gives no buttons at all.
+local whole = answers[11]
+local request = SendUIRequest
+for _, broken in ipairs({ (whole:gsub("<BUTTON_ID>2</BUTTON_ID>", "")), (whole:gsub("<SLOTS>2</SLOTS>", "", 1)) }) do
+  answers[11] = broken
+  assert(#Keypads.buttons(11) == 0)
+end
+answers[11] = whole
+function SendUIRequest(...)
+  return request(...):sub(1, -60)
+end
+assert(#Keypads.buttons(11) == 0)
+SendUIRequest = request
+assert(#Keypads.buttons(11) == 2)
+
 local events = Keypads.events(2)
 assert(events.up == 5200 and events.down == 5201 and table.concat(events.taps, ",") == "5202,5203,5204")
 

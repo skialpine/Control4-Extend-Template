@@ -19,7 +19,7 @@ We tested the template with Copier 9.19.1 and
 Start in a clean project already rendered with that base.
 
 ```sh
-uvx copier copy --vcs-ref v0.0.22 https://github.com/skialpine/Control4-Extend-Template.git .
+uvx copier copy --vcs-ref v0.0.23 https://github.com/skialpine/Control4-Extend-Template.git .
 ```
 
 Select buttons for paddle events and lighting, indicators for LED settings,
@@ -32,7 +32,7 @@ To update an existing installation to this version, use its own answers
 file. Review the diff before committing.
 
 ```sh
-uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.22
+uvx copier update --answers-file .copier-answers-extend.yml --vcs-ref v0.0.23
 ```
 
 ## Test the template

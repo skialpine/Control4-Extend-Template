@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Full lighting verification now reads membership from the lighting agent even when saved scene members are unreadable. Trace identifies unexpected XML rows without printing their values.
+
 ## v0.0.24 (2026-12-26)
 
 - Added `extend.observed_keypad`, which finds the keypads of any brand that use Control4's keypad proxy, with their buttons and event IDs. An incomplete answer from a keypad gives no buttons ([#48](https://github.com/skialpine/Control4-Extend-Template/pull/48), [#50](https://github.com/skialpine/Control4-Extend-Template/pull/50)).

@@ -26,10 +26,27 @@ local function state(item, root)
   return type(raw) == "table" and raw[root] or nil
 end
 
-local function list(value, field)
+-- Report only XML field names. Never log scene names, member values or the XML itself.
+local function list(value, field, collection)
   assert(type(value) == "table", "Unrecognized lighting membership")
   local rows = value[field]
-  assert(rows or not next(value), "Unrecognized lighting membership rows")
+  if not rows and next(value) then
+    if traceEnabled() then
+      local keys = {}
+      for key in pairs(value) do
+        if key == "_attr" and type(value[key]) == "table" then
+          for attribute in pairs(value[key]) do
+            keys[#keys + 1] = "@" .. attribute
+          end
+        else
+          keys[#keys + 1] = type(key) == "string" and key or "(text)"
+        end
+      end
+      table.sort(keys)
+      log:trace("Lighting %s expected %s, found %s", collection, field, table.concat(keys, ", "))
+    end
+    error("Unrecognized lighting membership rows")
+  end
   rows = rows or {}
   return IsList(rows) and rows or { rows }
 end
@@ -46,11 +63,11 @@ local function items(xml)
       rows[#rows + 1] = item
     end
   end
-  append(list(container, "item"))
+  append(list(container, "item", "systemitems"))
   while rows[index] do
     local children = rows[index].subitems
     if children then
-      append(list(children, "item"))
+      append(list(children, "item", "subitems"))
     end
     index = index + 1
   end
@@ -73,11 +90,14 @@ local function settings(member)
   return codec.encode(codec.object(copy))
 end
 
-local function sceneDefinition(scene)
+local function sceneDefinition(scene, idsOnly)
   local id = numeric(scene.scene_id, 0)
+  if idsOnly then
+    return id, true
+  end
   assert(type(scene.name) == "string" and #scene.name > 0, "Missing Advanced Lighting scene name")
   local saved = {}
-  for _, member in ipairs(list(scene.all_members, "AdvSceneMember")) do
+  for _, member in ipairs(list(scene.all_members, "AdvSceneMember", "all_members")) do
     local device = numeric(member.device_id)
     assert(not saved[device], "Duplicate scene member")
     saved[device] = settings(member)
@@ -85,7 +105,7 @@ local function sceneDefinition(scene)
   return id, { name = scene.name, members = saved }
 end
 
-local function sceneDefinitions(xml)
+local function sceneDefinitions(xml, idsOnly)
   local definitions = {}
   local found
   for _, item in ipairs(items(xml)) do
@@ -94,9 +114,9 @@ local function sceneDefinitions(xml)
       found = true
       local lighting = state(item, "State")
       assert(type(lighting) == "table" and type(lighting.all_scenes) == "table", "Unreadable Advanced Lighting state")
-      for _, collection in ipairs({ lighting.all_scenes, lighting.all_off_toggle_scenes or {} }) do
-        for _, scene in ipairs(list(collection, "AdvScene")) do
-          local id, definition = sceneDefinition(scene)
+      for _, key in ipairs({ "all_scenes", "all_off_toggle_scenes" }) do
+        for _, scene in ipairs(list(lighting[key] or {}, "AdvScene", key)) do
+          local id, definition = sceneDefinition(scene, idsOnly)
           assert(not definitions[id], "Duplicate Advanced Lighting scene ID")
           definitions[id] = definition
         end
@@ -173,7 +193,7 @@ local function configuredLights(item)
   local configuration = state(item, "lua_gen_persisting")
   assert(type(configuration) == "table", "Unreadable Light Group state")
   local lights, tracked
-  for _, property in ipairs(list(configuration.properties, "property")) do
+  for _, property in ipairs(list(configuration.properties, "property", "properties")) do
     if property.name == "Lights" then
       lights = property.value
     elseif property.name == "Tracked Light" then
@@ -213,7 +233,7 @@ local function groupDefinitions(xml)
       else
         local configuration = state(item, "State")
         assert(type(configuration) == "table", "Unreadable Control4 load group state")
-        for _, entry in ipairs(list(configuration.ALL_MEMBERS, "MEMBER")) do
+        for _, entry in ipairs(list(configuration.ALL_MEMBERS, "MEMBER", "ALL_MEMBERS")) do
           assert(type(entry) == "table", "Unrecognized native load group member")
           local member = numeric(entry.DEVICE_ID)
           assert(not groupMembers[member], "Duplicate native load group member")
@@ -233,7 +253,7 @@ local function groupDefinitions(xml)
       end
       local proxies = {}
       if item.subitems then
-        for _, child in ipairs(list(item.subitems, "item")) do
+        for _, child in ipairs(list(item.subitems, "item", "subitems")) do
           if child.c4i == "light_v2.c4i" then
             proxies[#proxies + 1] = numeric(child.id)
           end
@@ -283,12 +303,12 @@ function M.groups(xml, members)
   return projectGroups(groupDefinitions(xml), members)
 end
 
-function M.snapshot()
+local function readSnapshot(idsOnly)
   local okGroups, groups = pcall(function()
     return groupDefinitions(C4:GetProjectItems("DEVICES"))
   end)
   local okScenes, scenes = pcall(function()
-    return sceneDefinitions(C4:GetProjectItems("AGENTS"))
+    return sceneDefinitions(C4:GetProjectItems("AGENTS"), idsOnly)
   end)
   if not (okGroups and okScenes) then
     -- A part that can't be read stays unknown; the trace says why.
@@ -301,8 +321,14 @@ function M.snapshot()
   return { scenes = okScenes and scenes or nil, groups = okGroups and groups or nil }
 end
 
+function M.snapshot()
+  return readSnapshot(false)
+end
+
 function M.read(members, snapshot, savedScenes, verifyAllScenes)
-  snapshot = snapshot or M.snapshot()
+  -- When every scene is read live, the project XML supplies only the inventory.
+  -- A missing or unreadable live reply still invalidates the entire scene read.
+  snapshot = snapshot or readSnapshot(savedScenes and verifyAllScenes)
   local groups, scope, groupMembers
   local scenes, sceneMembers, nativeScenes
   if snapshot.groups then

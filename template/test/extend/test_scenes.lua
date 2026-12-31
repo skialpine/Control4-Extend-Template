@@ -107,6 +107,69 @@ do
   C4.GetProjectItems, C4.SendUIRequest = originalItems, originalRequest
 end
 
+T.section("Full verification takes membership from live scenes and requires a readable inventory")
+do
+  local log = require("lib.logging")
+  local getItems, send, output = C4.GetProjectItems, C4.SendUIRequest, print
+  local unknown = "<OtherMember>private value</OtherMember>"
+  local catalog = project(sceneAgent(unknown))
+  local reply = sceneXml(sceneMember(51, 750))
+  local calls, lines = 0, {}
+  function C4:GetProjectItems(kind)
+    return kind == "AGENTS" and catalog or project()
+  end
+  function C4:SendUIRequest(_, command, params)
+    T.eq("only reads the listed scene", { command, params.SCENE_ID }, { "GET_SCENE", 0 })
+    calls = calls + 1
+    return reply
+  end
+  local function verify()
+    return migration.read({ [51] = true }, nil, {}, true)
+  end
+  local current = verify()
+  T.truthy(
+    "unreadable saved members can be replaced by complete live data",
+    migration.complete(current) and current.scenes[51][0]
+  )
+  T.falsy(
+    "without full verification the saved membership is still required",
+    migration.complete(migration.read({ [51] = true }))
+  )
+  reply = sceneXml(unknown)
+  print = function(line)
+    lines[#lines + 1] = tostring(line)
+  end
+  log:setLogMode("Print")
+  log:setLogLevel("5 - Trace")
+  T.falsy("an unknown live member stops migration", migration.complete(verify()))
+  catalog = project(
+    item(
+      30,
+      "control4_agent_adv_lighting.c4i",
+      "Advanced Lighting",
+      "<State><all_scenes/><all_off_toggle_scenes><OtherScene/></all_off_toggle_scenes></State>"
+    )
+  )
+  T.falsy("an unknown scene collection stops migration", migration.complete(verify()))
+  catalog = project(item(31, "other.c4i", "Other", "", '<subitems count="private value"/>'))
+  T.falsy("attributes alone do not prove a collection is empty", migration.complete(verify()))
+  print = output
+  log:setLogMode("Off")
+  log:setLogLevel("3 - Info")
+  local trace = table.concat(lines, "\n")
+  T.contains("trace identifies member rows", trace, "all_members expected AdvSceneMember, found OtherMember")
+  T.contains(
+    "trace identifies the scene collection",
+    trace,
+    "all_off_toggle_scenes expected AdvScene, found OtherScene"
+  )
+  T.contains("trace identifies attribute names", trace, "subitems expected item, found @count")
+  T.excludes("trace excludes row values", trace, "private value")
+  T.excludes("trace excludes scene names", trace, "Outside")
+  T.eq("no requests for an unreadable inventory", calls, 2)
+  C4.GetProjectItems, C4.SendUIRequest = getItems, send
+end
+
 T.section("Verification reads each scene once and catches newly discovered membership")
 do
   local readProject, readScene = C4.GetProjectItems, C4.SendUIRequest

@@ -107,6 +107,46 @@ do
   C4.GetProjectItems, C4.SendUIRequest = originalItems, originalRequest
 end
 
+T.section("Default Off Toggle inherits the parent scene's members")
+do
+  local getItems, send = C4.GetProjectItems, C4.SendUIRequest
+  local parent = sceneXml(sceneMember(51, 750)):gsub("</scene_id>", "</scene_id><off_toggle_id>8</off_toggle_id>")
+  local off = "<OffToggleScene><name>Outside (OffToggle)</name><scene_id>8</scene_id>"
+    .. "<parent_scene_id>0</parent_scene_id></OffToggleScene>"
+  local function catalog(row)
+    return project(
+      item(
+        30,
+        "control4_agent_adv_lighting.c4i",
+        "Advanced Lighting",
+        "<State><all_scenes>"
+          .. parent
+          .. "</all_scenes><all_off_toggle_scenes>"
+          .. row
+          .. "</all_off_toggle_scenes></State>"
+      )
+    )
+  end
+  local inventory, calls = catalog(off), 0
+  function C4:GetProjectItems(kind)
+    return kind == "AGENTS" and inventory or project()
+  end
+  function C4:SendUIRequest(_, command, params)
+    calls = calls + 1
+    T.eq("only the parent can be read", { command, params.SCENE_ID }, { "GET_SCENE", 0 })
+    return parent
+  end
+  local scope = { [51] = true }
+  for _, snapshot in ipairs({ migration.read(scope), migration.read(scope, nil, {}, true) }) do
+    local plans = migration.directScenePlan(snapshot, 51)
+    T.truthy("only the parent is moved", plans and #plans == 1 and plans[1].id == 0)
+  end
+  T.eq("one live request", calls, 1)
+  inventory = catalog(off:gsub(">0</parent_scene_id>", ">7</parent_scene_id>"))
+  T.falsy("a missing parent stops migration", migration.complete(migration.read(scope, nil, {}, true)))
+  C4.GetProjectItems, C4.SendUIRequest = getItems, send
+end
+
 T.section("Full verification takes membership from live scenes and requires a readable inventory")
 do
   local log = require("lib.logging")

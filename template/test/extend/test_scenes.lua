@@ -26,6 +26,14 @@ local function sceneXml(elements, active)
     .. "</all_members></AdvScene>"
 end
 
+local function sceneList(...)
+  local rows = {}
+  for _, id in ipairs({ ... }) do
+    rows[#rows + 1] = ("<scene_info><scene_id>%d</scene_id></scene_info>"):format(id)
+  end
+  return "<scene_list>" .. table.concat(rows) .. "</scene_list>"
+end
+
 local function sceneAgent(elements, active)
   return item(
     30,
@@ -107,6 +115,49 @@ do
   C4.GetProjectItems, C4.SendUIRequest = originalItems, originalRequest
 end
 
+T.section("Default Off Toggle inherits the parent scene's members")
+do
+  local getItems, send = C4.GetProjectItems, C4.SendUIRequest
+  local parent = sceneXml(sceneMember(51, 750)):gsub("</scene_id>", "</scene_id><off_toggle_id>8</off_toggle_id>")
+  local off = "<OffToggleScene><name>Outside (OffToggle)</name><scene_id>8</scene_id>"
+    .. "<parent_scene_id>0</parent_scene_id></OffToggleScene>"
+  local function catalog(row)
+    return project(
+      item(
+        30,
+        "control4_agent_adv_lighting.c4i",
+        "Advanced Lighting",
+        "<State><all_scenes>"
+          .. parent
+          .. "</all_scenes><all_off_toggle_scenes>"
+          .. row
+          .. "</all_off_toggle_scenes></State>"
+      )
+    )
+  end
+  local inventory, calls = catalog(off), 0
+  function C4:GetProjectItems(kind)
+    return kind == "AGENTS" and inventory or project()
+  end
+  function C4:SendUIRequest(_, command, params)
+    if command == "GET_SCENE_LIST" then
+      return sceneList(0)
+    end
+    calls = calls + 1
+    T.eq("only the parent can be read", { command, params.SCENE_ID }, { "GET_SCENE", 0 })
+    return parent
+  end
+  local scope = { [51] = true }
+  for _, snapshot in ipairs({ migration.read(scope), migration.read(scope, nil, {}, true) }) do
+    local plans = migration.directScenePlan(snapshot, 51)
+    T.truthy("only the parent is moved", plans and #plans == 1 and plans[1].id == 0)
+  end
+  T.eq("one live request", calls, 1)
+  inventory = catalog(off:gsub(">0</parent_scene_id>", ">7</parent_scene_id>"))
+  T.falsy("a missing parent stops migration", migration.complete(migration.read(scope, nil, {}, true)))
+  C4.GetProjectItems, C4.SendUIRequest = getItems, send
+end
+
 T.section("Full verification takes membership from live scenes and requires a readable inventory")
 do
   local log = require("lib.logging")
@@ -119,6 +170,9 @@ do
     return kind == "AGENTS" and catalog or project()
   end
   function C4:SendUIRequest(_, command, params)
+    if command == "GET_SCENE_LIST" then
+      return sceneList(0)
+    end
     T.eq("only reads the listed scene", { command, params.SCENE_ID }, { "GET_SCENE", 0 })
     calls = calls + 1
     return reply
@@ -189,6 +243,9 @@ do
   end
   local reads, second = {}, unrelated
   function C4:SendUIRequest(_, command, params)
+    if command == "GET_SCENE_LIST" then
+      return sceneList(0, 1)
+    end
     T.eq("only native reads are issued", command, "GET_SCENE")
     local id = params.SCENE_ID
     reads[#reads + 1] = id
@@ -207,13 +264,19 @@ do
   T.falsy("an extra replacement reference blocks verification", migration.compare(approved, discovered, 51, 52))
 
   function C4:GetProjectItems()
-    return catalog(source, unrelated)
+    return project(sceneAgent(source)) -- The project inventory predates scene 1.
   end
   reads = {}
   local current = migration.read(scope, nil, approved.members.scenes, true)
   table.sort(reads)
-  T.eq("authorization reads each known scene once even when its projected membership lags", reads, { 0, 1 })
+  T.eq("authorization reads a new scene missing from the project inventory", reads, { 0, 1 })
   T.falsy("native-only membership in a known scene blocks verification", migration.compare(approved, current, 51, 52))
+
+  function C4:SendUIRequest(_, command)
+    T.eq("invalid list stops before member reads", command, "GET_SCENE_LIST")
+    return "<scene_list><scene_info><scene_id>bad</scene_id></scene_info></scene_list>"
+  end
+  T.falsy("invalid live inventory blocks authorization", migration.complete(migration.read(scope, nil, {}, true)))
 
   reads, second = {}, unrelated
   approved = migration.checkpoint(read(catalog(source, unrelated), 51))

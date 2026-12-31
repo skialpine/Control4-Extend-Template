@@ -105,6 +105,16 @@ local function sceneDefinition(scene, idsOnly)
   return id, { name = scene.name, members = saved }
 end
 
+-- Director can return a project inventory from before a scene was created.
+-- Include the agent's live IDs and still verify every scene the project listed.
+local function includeLiveScenes(agent, definitions)
+  local reply = SendUIRequest(agent, "GET_SCENE_LIST", {})
+  assert(type(reply) == "string" and #reply > 0 and #reply <= MAX_XML, "Unreadable live scene list")
+  for _, row in ipairs(list(ParseXml(reply).scene_list, "scene_info", "scene_list")) do
+    definitions[numeric(row.scene_id, 0)] = true
+  end
+end
+
 local function sceneDefinitions(xml, idsOnly)
   local definitions = {}
   local found
@@ -114,12 +124,29 @@ local function sceneDefinitions(xml, idsOnly)
       found = true
       local lighting = state(item, "State")
       assert(type(lighting) == "table" and type(lighting.all_scenes) == "table", "Unreadable Advanced Lighting state")
-      for _, key in ipairs({ "all_scenes", "all_off_toggle_scenes" }) do
-        for _, scene in ipairs(list(lighting[key] or {}, "AdvScene", key)) do
+      local function collect(collection, key)
+        for _, scene in ipairs(list(collection, "AdvScene", key)) do
           local id, definition = sceneDefinition(scene, idsOnly)
           assert(not definitions[id], "Duplicate Advanced Lighting scene ID")
           definitions[id] = definition
         end
+      end
+      collect(lighting.all_scenes, "all_scenes")
+      local off = lighting.all_off_toggle_scenes or {}
+      -- Default Off Toggle rows are references, not scenes that GET_SCENE can read.
+      -- Director mirrors member edits from the parent. Custom scenes still own their members.
+      assert(type(off) == "table", "Unreadable off toggle scenes")
+      if off.OffToggleScene then
+        for _, row in ipairs(list(off, "OffToggleScene", "all_off_toggle_scenes")) do
+          assert(definitions[numeric(row.parent_scene_id, 0)], "Missing default off toggle parent")
+          assert(not definitions[numeric(row.scene_id, 0)], "Duplicate Advanced Lighting scene ID")
+        end
+      end
+      if not off.OffToggleScene or off.AdvScene then
+        collect(off, "all_off_toggle_scenes")
+      end
+      if idsOnly then
+        includeLiveScenes(numeric(item.id), definitions)
       end
     end
   end
@@ -326,7 +353,7 @@ function M.snapshot()
 end
 
 function M.read(members, snapshot, savedScenes, verifyAllScenes)
-  -- When every scene is read live, the project XML supplies only the inventory.
+  -- Full verification combines project and live IDs before reading each scene.
   -- A missing or unreadable live reply still invalidates the entire scene read.
   snapshot = snapshot or readSnapshot(savedScenes and verifyAllScenes)
   local groups, scope, groupMembers

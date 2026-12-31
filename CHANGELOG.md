@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Lights in projects with **Default Off Toggle** scenes can be migrated through the parent lighting scene.
+- Lights in projects with **Default Off Toggle** scenes can be migrated through the parent lighting scene. Full verification includes newly created scenes even when the saved project list lags.
 
 ## v0.0.25 (2026-12-31)
 

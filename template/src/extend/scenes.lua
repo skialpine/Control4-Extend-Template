@@ -105,6 +105,16 @@ local function sceneDefinition(scene, idsOnly)
   return id, { name = scene.name, members = saved }
 end
 
+-- Director can return a project inventory from before a scene was created.
+-- Include the agent's live IDs and still verify every scene the project listed.
+local function includeLiveScenes(agent, definitions)
+  local reply = SendUIRequest(agent, "GET_SCENE_LIST", {})
+  assert(type(reply) == "string" and #reply > 0 and #reply <= MAX_XML, "Unreadable live scene list")
+  for _, row in ipairs(list(ParseXml(reply).scene_list, "scene_info", "scene_list")) do
+    definitions[numeric(row.scene_id, 0)] = true
+  end
+end
+
 local function sceneDefinitions(xml, idsOnly)
   local definitions = {}
   local found
@@ -134,6 +144,9 @@ local function sceneDefinitions(xml, idsOnly)
       end
       if not off.OffToggleScene or off.AdvScene then
         collect(off, "all_off_toggle_scenes")
+      end
+      if idsOnly then
+        includeLiveScenes(numeric(item.id), definitions)
       end
     end
   end
@@ -340,7 +353,7 @@ function M.snapshot()
 end
 
 function M.read(members, snapshot, savedScenes, verifyAllScenes)
-  -- When every scene is read live, the project XML supplies only the inventory.
+  -- Full verification combines project and live IDs before reading each scene.
   -- A missing or unreadable live reply still invalidates the entire scene read.
   snapshot = snapshot or readSnapshot(savedScenes and verifyAllScenes)
   local groups, scope, groupMembers

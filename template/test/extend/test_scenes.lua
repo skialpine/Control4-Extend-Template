@@ -26,6 +26,14 @@ local function sceneXml(elements, active)
     .. "</all_members></AdvScene>"
 end
 
+local function sceneList(...)
+  local rows = {}
+  for _, id in ipairs({ ... }) do
+    rows[#rows + 1] = ("<scene_info><scene_id>%d</scene_id></scene_info>"):format(id)
+  end
+  return "<scene_list>" .. table.concat(rows) .. "</scene_list>"
+end
+
 local function sceneAgent(elements, active)
   return item(
     30,
@@ -132,6 +140,9 @@ do
     return kind == "AGENTS" and inventory or project()
   end
   function C4:SendUIRequest(_, command, params)
+    if command == "GET_SCENE_LIST" then
+      return sceneList(0)
+    end
     calls = calls + 1
     T.eq("only the parent can be read", { command, params.SCENE_ID }, { "GET_SCENE", 0 })
     return parent
@@ -159,6 +170,9 @@ do
     return kind == "AGENTS" and catalog or project()
   end
   function C4:SendUIRequest(_, command, params)
+    if command == "GET_SCENE_LIST" then
+      return sceneList(0)
+    end
     T.eq("only reads the listed scene", { command, params.SCENE_ID }, { "GET_SCENE", 0 })
     calls = calls + 1
     return reply
@@ -229,6 +243,9 @@ do
   end
   local reads, second = {}, unrelated
   function C4:SendUIRequest(_, command, params)
+    if command == "GET_SCENE_LIST" then
+      return sceneList(0, 1)
+    end
     T.eq("only native reads are issued", command, "GET_SCENE")
     local id = params.SCENE_ID
     reads[#reads + 1] = id
@@ -247,13 +264,19 @@ do
   T.falsy("an extra replacement reference blocks verification", migration.compare(approved, discovered, 51, 52))
 
   function C4:GetProjectItems()
-    return catalog(source, unrelated)
+    return project(sceneAgent(source)) -- The project inventory predates scene 1.
   end
   reads = {}
   local current = migration.read(scope, nil, approved.members.scenes, true)
   table.sort(reads)
-  T.eq("authorization reads each known scene once even when its projected membership lags", reads, { 0, 1 })
+  T.eq("authorization reads a new scene missing from the project inventory", reads, { 0, 1 })
   T.falsy("native-only membership in a known scene blocks verification", migration.compare(approved, current, 51, 52))
+
+  function C4:SendUIRequest(_, command)
+    T.eq("invalid list stops before member reads", command, "GET_SCENE_LIST")
+    return "<scene_list><scene_info><scene_id>bad</scene_id></scene_info></scene_list>"
+  end
+  T.falsy("invalid live inventory blocks authorization", migration.complete(migration.read(scope, nil, {}, true)))
 
   reads, second = {}, unrelated
   approved = migration.checkpoint(read(catalog(source, unrelated), 51))

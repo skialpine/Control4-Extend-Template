@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.0.25 (2026-12-31)
 
-- Full lighting verification now reads membership from the lighting agent even when saved scene members are unreadable. Trace identifies unexpected XML rows without printing their values.
+- Full lighting verification now reads membership from the lighting agent even when saved scene members are unreadable. Trace identifies unexpected XML rows without printing their values ([#52](https://github.com/skialpine/Control4-Extend-Template/pull/52)).
 
 ## v0.0.24 (2026-12-26)
 

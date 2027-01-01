@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## v0.0.27 (2027-01-01)
 
-- `extend.frames` splits long messages without delay. The time grew with the square of a message's length, and a 12,000-byte message held up an older controller for 4.4 s.
+- `extend.frames` splits long messages without delay. The time grew with the square of a message's length, and a 12,000-byte message held up an older controller for 4.4 s ([#56](https://github.com/skialpine/Control4-Extend-Template/pull/56)).
 
 ## v0.0.26 (2026-12-31)
 

@@ -15,11 +15,14 @@ function Frames.reader(deliver, limit)
       end
       data, dropping = data:sub(stop + 1), false
     end
-    rest = data:match("[^\n]*$")
+    -- A search that can start at any byte tries them all, which took seconds for a long message on an older
+    -- controller. One that starts at a newline doesn't.
+    local last = data:find("\n[^\n]*$") or 0
+    rest = data:sub(last + 1)
     if #rest > (limit or 65536) then
       rest, dropping = "", true
     end
-    for frame in data:gmatch("[^\n]*\n") do
+    for frame in data:sub(1, last):gmatch("[^\n]*\n") do
       deliver(frame)
     end
   end

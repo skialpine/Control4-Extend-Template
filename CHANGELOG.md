@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `extend.frames` splits long messages without delay. The time grew with the square of a message's length, and a 12,000-byte message held up an older controller for 4.4 s.
+
 ## v0.0.26 (2026-12-31)
 
 - Lights in projects with **Default Off Toggle** scenes can be migrated through the parent lighting scene. Full verification includes newly created scenes even when the saved project list lags ([#54](https://github.com/skialpine/Control4-Extend-Template/pull/54)).

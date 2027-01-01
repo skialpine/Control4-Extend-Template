@@ -37,3 +37,13 @@ reader()("half")
 read = reader()
 read("whole\n")
 expect("whole$")
+
+-- The time for a long message grows with its length, not with the square of it, whole or in parts.
+local long = ("x"):rep(60000)
+local start = os.clock()
+read = reader()
+read(long .. "\n")
+read(long)
+read("\n")
+assert(#seen == 2 and seen[1] == long .. "\n" and seen[2] == seen[1])
+assert(os.clock() - start < 1, "a long message took " .. os.clock() - start .. " s")
